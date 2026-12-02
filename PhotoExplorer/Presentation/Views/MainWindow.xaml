@@ -286,6 +286,27 @@
                                           ToolTip="ウィンドウを閉じても終了せず、タスクトレイでカメラの接続を待ちます。終了はトレイのアイコンを右クリック →「終了」"/>
                                 <CheckBox Content="Windows の起動時にタスクトレイで起動する" IsChecked="{Binding StartWithWindows}"/>
                             </WrapPanel>
+                            <Grid Margin="0,2,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <CheckBox Content="取り込んだ写真を作業用フォルダにもコピー（RAW 現像用）:" IsChecked="{Binding WorkingCopyEnabled}" Margin="0,3,6,3"
+                                          ToolTip="最新の取り込みを内蔵 SSD などにも置いておきます。上限を超えたら古い取り込みのフォルダから順に削除します（自分で置いたフォルダには触りません）"/>
+                                <TextBox Grid.Column="1" Tag="WorkingCopy" Text="{Binding WorkingCopyDirectory, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding WorkingCopyEnabled}"
+                                         ToolTip="例: C:\Users\you\Pictures\RAW作業用（ライブラリの外のフォルダ）"/>
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" IsEnabled="{Binding WorkingCopyEnabled}">
+                                    <ui:Button Content="参照" Icon="{ui:SymbolIcon FolderOpen24}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BrowseWorkingCopyCommand}"/>
+                                    <Button Content="開く" Style="{StaticResource SmallButton}" Command="{Binding OpenWorkingCopyCommand}"/>
+                                    <TextBlock Text="上限" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                                    <TextBox Width="70" Text="{Binding WorkingCopyLimitGB, UpdateSourceTrigger=LostFocus}" TextAlignment="Right"
+                                             ToolTip="作業用フォルダ全体の上限。超えたら古い取り込みから順に削除します。1 回の取り込みだけで超えるときは確認します"/>
+                                    <TextBlock Text="GB" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="{Binding WorkingCopyUsageText}" Style="{StaticResource Hint}" Margin="24,0,0,4"
+                                       Visibility="{Binding WorkingCopyEnabled, Converter={StaticResource BoolToVis}}"/>
                             <WrapPanel Margin="0,2,0,0">
                                 <CheckBox Content="撮影日がないファイルは次のフォルダにまとめる:" IsChecked="{Binding UseNoDateFolder}" Margin="0,3,6,3"/>
                                 <TextBox Width="120" Text="{Binding NoDateFolderName, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding UseNoDateFolder}"/>
@@ -373,6 +394,10 @@
                                Padding="10,4" Margin="0,0,6,0" Command="{Binding ImportFromCameraCommand}"
                                Visibility="{Binding HasPendingCamera, Converter={StaticResource BoolToVis}}"
                                ToolTip="カメラの新しい写真を、いまの保存先・フォルダ構成で COPY します（取り込み済みの写真は飛ばします）"/>
+                    <ui:Button Content="作業用フォルダにコピー" Appearance="Caution" Icon="{ui:SymbolIcon Copy24}"
+                               Padding="10,4" Margin="0,0,6,0" Command="{Binding CopyPendingWorkingCopyCommand}"
+                               Visibility="{Binding HasPendingWorkingCopy, Converter={StaticResource BoolToVis}}"
+                               ToolTip="上限を超えるため保留した作業用フォルダへのコピーを、確認してから実行します"/>
                     <Button Content="閉じる" Style="{StaticResource SmallButton}" Command="{Binding DismissCameraBannerCommand}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

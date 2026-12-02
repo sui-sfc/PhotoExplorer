@@ -137,6 +137,7 @@ Files with identical content are grouped together with thumbnails. A green frame
 | 取り込み後、検証できた写真をカードから削除 (Delete verified photos from the card) | Deletes from the card only the photos whose SHA-256 matches the imported file (off by default) |
 | 閉じるボタンでタスクトレイに常駐する (Stay in the system tray when closed) | Closing the window keeps the app in the system tray, where it keeps watching for cameras. To quit, right-click the tray icon → 「終了」 (Exit) |
 | Windows の起動時にタスクトレイで起動する (Start with Windows) | Starts in the system tray, without a window, when you sign in |
+| 取り込んだ写真を作業用フォルダにもコピー (Also copy imports to a working folder) | Also keeps newly imported photos in a working folder, for example on an internal SSD. When the size limit (GB) is exceeded, the oldest imports are deleted first |
 
 ### Importing from a camera (カメラからの取り込み)
 
@@ -145,6 +146,10 @@ Insert an SD card into a card reader, or connect a camera or phone with a USB ca
 - Sources are SD cards and USB drives with a `DCIM` folder at the root, and cameras or phones connected directly over USB (PTP / MTP).
 - Photos that were already imported are skipped next time, so only new photos come in each time you connect the card. Undoing an import makes those photos importable again.
 - With "Delete verified photos from the card", only photos whose SHA-256 matches the file in the destination are deleted from the card. Files that are not imported (such as videos) and photos that could not be verified stay on the card. Undoing such an import keeps the imported photos instead of deleting them.
+- **Working folder (for RAW development)**: With "Also copy imports to a working folder", newly imported photos (and their sidecars) are also copied into one folder per import, such as `2026-12-02_153000_EOS_DIGITAL\2026\12\IMG_0001.CR3`.
+  - When the total exceeds the limit, the oldest import folders are deleted first. Only folders the app created (those with the hidden `.photoexplorer-working-copy` file) are deleted; folders you put there yourself are never touched. Anything you save inside an import folder, such as developed files, is deleted along with that folder.
+  - If a single import alone exceeds the limit, the app asks before deleting all older imports to make room. During automatic imports, the copy is put on hold until you confirm it from the notification or the 「作業用フォルダにコピー」 (Copy to working folder) button at the top of the window.
+  - Photos are still imported into your library as usual, so nothing is lost when working-folder files are deleted.
 
 ---
 

@@ -42,6 +42,11 @@ public sealed class UserPreferences
     public bool CameraDeleteAfterImport { get; set; }
     /// <summary>ウィンドウを閉じてもタスクトレイに常駐する</summary>
     public bool MinimizeToTray       { get; set; } = true;
+    /// <summary>取り込んだ写真を作業用フォルダ（内蔵 SSD など）にもコピーする</summary>
+    public bool WorkingCopyEnabled   { get; set; }
+    public string WorkingCopyDirectory { get; set; } = "";
+    /// <summary>作業用フォルダの上限（GB）。超えたら古い取り込みから削除する</summary>
+    public double WorkingCopyLimitGB { get; set; } = 100;
 
     public double WindowLeft   { get; set; } = double.NaN;
     public double WindowTop    { get; set; } = double.NaN;

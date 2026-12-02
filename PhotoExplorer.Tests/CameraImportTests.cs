@@ -5,7 +5,7 @@ using PhotoExplorer.Infrastructure;
 
 namespace PhotoExplorer.Tests;
 
-public class CameraImportTests
+public partial class CameraImportTests
 {
     private sealed class Harness : IDisposable
     {

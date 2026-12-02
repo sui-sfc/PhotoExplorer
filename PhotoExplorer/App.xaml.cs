@@ -151,6 +151,13 @@ public partial class App : WpfApplication
             bool problem = result.Organize is { TotalErrors: > 0 } || result.KeptOnCard > 0;
             tray.Notify("カメラからの取り込みが終わりました", result.Summary, warning: problem);
         };
+        vm.WorkingCopyNeedsConfirmation += (_, message) =>
+            tray.Notify("作業用フォルダへのコピーを保留しました", message + "\nここをクリックすると確認してコピーします。", warning: true,
+                onClick: () =>
+                {
+                    window.ShowFromTray();
+                    if (vm.CopyPendingWorkingCopyCommand.CanExecute(null)) vm.CopyPendingWorkingCopyCommand.Execute(null);
+                });
         vm.CameraImportFailed += (_, message) =>
             tray.Notify("カメラから取り込めませんでした", message, warning: true);
     }
