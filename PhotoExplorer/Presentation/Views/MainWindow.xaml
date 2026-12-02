@@ -273,6 +273,20 @@
                                           ToolTip="別ドライブへの MOVE 時に SHA-256 再読込検証と fsync（ディスク強制同期）を省略し、サイズ一致のみで元ファイルを削除します。高速ですが、転送中の異常やストレージ障害時の安全性は低下します（自己責任）"/>
                             </WrapPanel>
                             <WrapPanel Margin="0,2,0,0">
+                                <CheckBox Content="カメラ・SD カードをつないだら知らせる" IsChecked="{Binding CameraDetectEnabled}"
+                                          ToolTip="DCIM フォルダのある SD カード・USB メモリや、USB で直接つないだカメラ・スマートフォンを見つけたらお知らせします"/>
+                                <CheckBox Content="確認せずに自動で取り込む" IsChecked="{Binding CameraAutoImport}" IsEnabled="{Binding CameraDetectEnabled}"
+                                          ToolTip="つないだらすぐ、いまの保存先・フォルダ構成で新しい写真を COPY します（取り込み済みの写真は飛ばします）"/>
+                                <CheckBox Content="取り込み後、検証できた写真をカードから削除" IsChecked="{Binding CameraDeleteAfterImport}"
+                                          ToolTip="保存先のファイルと SHA-256 で一致を確認できた写真だけをカードから削除します。対象外のファイル（動画など）や確認できなかった写真は残します"/>
+                                <Button Content="カメラを探す" Style="{StaticResource SmallButton}" Margin="0,0,16,0" Command="{Binding FindCamerasCommand}"/>
+                            </WrapPanel>
+                            <WrapPanel Margin="0,2,0,0">
+                                <CheckBox Content="閉じるボタンでタスクトレイに常駐する" IsChecked="{Binding MinimizeToTray}"
+                                          ToolTip="ウィンドウを閉じても終了せず、タスクトレイでカメラの接続を待ちます。終了はトレイのアイコンを右クリック →「終了」"/>
+                                <CheckBox Content="Windows の起動時にタスクトレイで起動する" IsChecked="{Binding StartWithWindows}"/>
+                            </WrapPanel>
+                            <WrapPanel Margin="0,2,0,0">
                                 <CheckBox Content="撮影日がないファイルは次のフォルダにまとめる:" IsChecked="{Binding UseNoDateFolder}" Margin="0,3,6,3"/>
                                 <TextBox Width="120" Text="{Binding NoDateFolderName, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding UseNoDateFolder}"/>
                                 <CheckBox Content="詳細ログ（調査用）" IsChecked="{Binding VerboseLog}" Margin="18,3,16,3"/>
@@ -345,6 +359,26 @@
                         HEIC・CR3・動画や GPS からの都市名変換（{city} 等）には exiftool（無料）が必要です。exiftool.org から Windows 版（64-bit の zip）をダウンロードし、
                         中の exiftool(-k).exe と exiftool_files フォルダを Resources フォルダに入れて「再確認」を押してください。
                     </TextBlock>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- ======================= カメラ検出バナー ======================= -->
+        <Border DockPanel.Dock="Top" Background="#ECFDF5" BorderBrush="#10B981" BorderThickness="1" CornerRadius="8"
+                Padding="12,8" Margin="0,0,0,8"
+                Visibility="{Binding IsCameraBannerVisible, Converter={StaticResource BoolToVis}}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:Button Content="取り込む" Appearance="Primary" Icon="{ui:SymbolIcon ArrowDownload24}"
+                               Padding="10,4" Margin="0,0,6,0" Command="{Binding ImportFromCameraCommand}"
+                               Visibility="{Binding HasPendingCamera, Converter={StaticResource BoolToVis}}"
+                               ToolTip="カメラの新しい写真を、いまの保存先・フォルダ構成で COPY します（取り込み済みの写真は飛ばします）"/>
+                    <Button Content="閉じる" Style="{StaticResource SmallButton}" Command="{Binding DismissCameraBannerCommand}"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <ui:SymbolIcon Symbol="Camera24" Foreground="#047857" Margin="0,0,8,0"/>
+                    <TextBlock Text="{Binding CameraBannerText}" FontWeight="SemiBold" Foreground="#065F46" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
             </DockPanel>
         </Border>
@@ -1053,6 +1087,15 @@
                             ・コピーしたファイルは読み直して元と同じかを確認します（詳細オプションで切り替え）。<LineBreak/>
                             ・別のドライブへの MOVE は「コピー → 確認 → 元を削除」の順で行います。<LineBreak/>
                             ・すべての操作は記録され、途中で中断しても記録済みの分は元に戻せます。
+                        </TextBlock>
+
+                        <TextBlock Style="{StaticResource SectionHeader}" Text="カメラからの取り込み"/>
+                        <TextBlock TextWrapping="Wrap" LineHeight="22">
+                            ・SD カード（DCIM フォルダのあるドライブ）や、USB で直接つないだカメラ・スマートフォンを見つけると、上部にお知らせが出ます。<LineBreak/>
+                            ・「取り込む」を押すと、いまの保存先・フォルダ構成・重複検出の設定で COPY します。カードの写真はそのまま残ります。<LineBreak/>
+                            ・一度取り込んだ写真は、次につないだときには飛ばします（「元に戻す」をするともう一度取り込めます）。<LineBreak/>
+                            ・「検証できた写真をカードから削除」を有効にすると、保存先と SHA-256 で一致を確認できた写真だけをカードから削除します。<LineBreak/>
+                            ・閉じるボタンでタスクトレイに常駐し、ウィンドウを閉じていてもつないだときに通知します（詳細オプションで切り替え）。
                         </TextBlock>
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="カメラ名・レンズ名の置き換え"/>

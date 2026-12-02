@@ -56,6 +56,11 @@ public sealed class UndoService
                             if (outputRoot != null) PathUtil.DeleteEmptyParents(Path.GetDirectoryName(op.Destination), outputRoot);
                             break;
 
+                        case OperationKind.CopySourceRemoved:
+                            skipped++;
+                            log.Add(LogEntry.Warn($"取り込み元（カメラのカード）から削除済みのため、取り込んだ写真は残しました: {op.Destination}"));
+                            break;
+
                         case OperationKind.Move:
                         case OperationKind.Trash:
                             if (!File.Exists(op.Destination))

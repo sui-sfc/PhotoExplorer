@@ -4,6 +4,8 @@
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
+    <!-- タスクトレイのアイコン（NotifyIcon）だけに使う -->
+    <UseWindowsForms>true</UseWindowsForms>
     <!-- Linux / macOS の CI でもビルド（コンパイル確認）できるようにする -->
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <Nullable>enable</Nullable>
@@ -32,6 +34,14 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.0" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <!-- USB で直接つないだカメラ（PTP / MTP）の読み書き -->
+    <PackageReference Include="MediaDevices" Version="2.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- WinForms は NotifyIcon にだけ使うので、WPF と名前がぶつかる暗黙の using は外す -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
   </ItemGroup>
 
   <ItemGroup>

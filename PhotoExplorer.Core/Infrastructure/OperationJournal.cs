@@ -3,7 +3,14 @@ using static PhotoExplorer.Infrastructure.SqliteDb;
 
 namespace PhotoExplorer.Infrastructure;
 
-public enum OperationKind { Copy, Move, Trash }
+public enum OperationKind
+{
+    Copy,
+    Move,
+    Trash,
+    /// <summary>コピーしたあと、取り込み元（カメラのカード）から元ファイルを削除したもの。「元に戻す」でもコピーを消さない</summary>
+    CopySourceRemoved,
+}
 
 public sealed record JournalEntry(
     long Id, string RunId, OperationKind Kind, string Source, string Destination,
@@ -65,6 +72,24 @@ public sealed class OperationJournal : IDisposable
             _pSize.Value   = size;
             _pAt.Value     = Db(DateTime.Now);
             _insertCmd.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>
+    /// コピー元を削除したコピー操作の種類を <see cref="OperationKind.CopySourceRemoved"/> に変える。
+    /// 「元に戻す」でコピーを消すと写真がどこにも残らなくなるため。
+    /// </summary>
+    public void MarkSourceRemoved(string runId, string source)
+    {
+        lock (_lock)
+        {
+            using var cmd = _connection.CreateCommand();
+            cmd.CommandText = "UPDATE Operations SET Kind = @K WHERE RunId = @R AND Source = @S AND Kind = @C";
+            cmd.Parameters.AddWithValue("@K", OperationKind.CopySourceRemoved.ToString());
+            cmd.Parameters.AddWithValue("@R", runId);
+            cmd.Parameters.AddWithValue("@S", source);
+            cmd.Parameters.AddWithValue("@C", OperationKind.Copy.ToString());
+            cmd.ExecuteNonQuery();
         }
     }
 

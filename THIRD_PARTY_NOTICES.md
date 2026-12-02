@@ -16,6 +16,7 @@ PhotoExplorer 本体は [MIT License](LICENSE) です。以下のオープンソ
 | [SQLite](https://www.sqlite.org/) | Public Domain | — |
 | [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) | MIT | Copyright (c) 2007 James Newton-King |
 | [WPF UI](https://github.com/lepoco/wpfui) | MIT | Copyright (c) 2021-2025 Leszek Pomianowski and WPF UI Contributors |
+| [MediaDevices](https://github.com/Bassman2/MediaDevices) | MIT | Copyright (c) 2016-2026 Ralf Beckers |
 
 The full license texts are available at each project's repository linked above.
 各ライセンスの全文は、上のリンク先の各リポジトリで確認できます。

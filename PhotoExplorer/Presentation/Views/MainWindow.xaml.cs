@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
+using System.Windows.Threading;
 using PhotoExplorer.Presentation.ViewModels;
 
 namespace PhotoExplorer.Presentation.Views;
@@ -68,6 +70,89 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
     }
 
     private const double DefaultLibraryPreviewWidth = 340;
+
+    // ---- タスクトレイ常駐とカメラの接続検出 ----
+
+    /// <summary>タスクトレイのアイコンがある（閉じるボタンでトレイにしまえる）</summary>
+    public bool TrayAvailable { get; set; }
+
+    /// <summary>トレイにしまったとき。引数は初めてしまったかどうか</summary>
+    public event EventHandler<bool>? HiddenToTray;
+
+    private bool _exitRequested;
+    private bool _hiddenOnce;
+    private DispatcherTimer? _deviceDebounce;
+
+    private const int WM_DEVICECHANGE = 0x0219;
+    private const int DBT_DEVICEARRIVAL = 0x8000;
+    private const int DBT_DEVICEREMOVECOMPLETE = 0x8004;
+    private const int DBT_DEVNODES_CHANGED = 0x0007;
+
+    /// <summary>ウィンドウを出さずに起動する（接続の通知を受けるためにウィンドウハンドルだけ作る）</summary>
+    public void StartHidden()
+    {
+        new WindowInteropHelper(this).EnsureHandle();
+        _hiddenOnce = true; // サインイン時の起動では「トレイにいます」の案内を出さない
+    }
+
+    public void ShowFromTray()
+    {
+        if (!IsVisible) Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        Activate();
+        if (!IsLoaded) return;
+        // 他のウィンドウの後ろに隠れないように一瞬だけ最前面にする
+        Topmost = true;
+        Topmost = false;
+        Focus();
+    }
+
+    /// <summary>トレイにしまわずに本当に終了する</summary>
+    public void ExitApplication()
+    {
+        _exitRequested = true;
+        if (!IsVisible && _vm.IsRunning) Show(); // 処理中の確認ダイアログを出せるように
+        Close();
+        if (!_closed) _exitRequested = false; // 確認で「いいえ」を選んだ
+    }
+
+    private bool _closed;
+
+    protected override void OnClosed(EventArgs e)
+    {
+        _closed = true;
+        base.OnClosed(e);
+    }
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        if (PresentationSource.FromVisual(this) is HwndSource source) source.AddHook(WndProc);
+
+        // 機器の接続・取り外しは続けて何度も届くので、落ち着いてから 1 回だけ調べる
+        _deviceDebounce = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1200) };
+        _deviceDebounce.Tick += (_, _) =>
+        {
+            _deviceDebounce.Stop();
+            _ = _vm.RefreshCamerasAsync(notify: true);
+        };
+        // 起動時にすでにつながっているカメラも知らせる
+        _deviceDebounce.Start();
+    }
+
+    private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WM_DEVICECHANGE && _deviceDebounce != null)
+        {
+            int ev = wParam.ToInt32();
+            if (ev is DBT_DEVICEARRIVAL or DBT_DEVICEREMOVECOMPLETE or DBT_DEVNODES_CHANGED)
+            {
+                _deviceDebounce.Stop();
+                _deviceDebounce.Start();
+            }
+        }
+        return IntPtr.Zero;
+    }
 
     private static void LocalizeDatePicker(object sender, RoutedEventArgs e)
     {
@@ -145,6 +230,17 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     protected override void OnClosing(CancelEventArgs e)
     {
+        // 閉じるボタンではタスクトレイにしまい、カメラの接続を待ち続ける（処理中ならそのまま続ける）
+        if (!_exitRequested && TrayAvailable && _vm.MinimizeToTray)
+        {
+            e.Cancel = true;
+            SavePlacement();
+            Hide();
+            HiddenToTray?.Invoke(this, !_hiddenOnce);
+            _hiddenOnce = true;
+            return;
+        }
+
         if (_vm.IsRunning && !Services.Dialogs.Confirm("処理中です。中断して終了しますか？\n（ここまでの操作は次回起動後も元に戻せます）", "終了の確認", warning: true))
         {
             e.Cancel = true;
@@ -152,6 +248,13 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
         if (_vm.IsRunning && _vm.StopCommand.CanExecute(null)) _vm.StopCommand.Execute(null);
 
+        SavePlacement();
+        base.OnClosing(e);
+    }
+
+    private void SavePlacement()
+    {
+        if (!IsLoaded) return; // 一度も表示していない（トレイで起動したまま終了した）ときは保存しない
         var p = _vm.Preferences;
         var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
         p.WindowLeft = bounds.Left;
@@ -162,6 +265,5 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         p.SelectedTab = MainTabs.SelectedIndex;
         if (LibraryPreviewColumn.ActualWidth > 0) p.LibraryPreviewWidth = LibraryPreviewColumn.ActualWidth;
         _vm.SavePreferences();
-        base.OnClosing(e);
     }
 }
