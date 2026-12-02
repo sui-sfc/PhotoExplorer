@@ -230,6 +230,13 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
     protected override void OnClosing(CancelEventArgs e)
     {
+        // 画面の読み込み（InitializeComponent）に失敗したウィンドウが終了時に閉じられる場合は、何もせずに閉じる
+        if (_vm is null)
+        {
+            base.OnClosing(e);
+            return;
+        }
+
         // 閉じるボタンではタスクトレイにしまい、カメラの接続を待ち続ける（処理中ならそのまま続ける）
         if (!_exitRequested && TrayAvailable && _vm.MinimizeToTray)
         {
