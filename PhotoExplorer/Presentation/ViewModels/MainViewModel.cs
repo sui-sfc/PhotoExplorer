@@ -332,7 +332,21 @@ public sealed class MainViewModel : ViewModelBase
     public IReadOnlyList<TemplateVariable> Variables => TemplateVariables.All;
     public string MappingsFilePath => MappingConfig.DefaultPath;
     public string DataDirectory => AppPaths.DataDirectory;
-    public string AppVersion => $"v{typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)}";
+    public string AppVersion => BuildVersionText(typeof(MainViewModel).Assembly);
+
+    /// <summary>
+    /// 「v2.3.0 (abc1234)」のように、ビルド元のコミットも表示する（同じ版番号のビルドを見分けられるように）。
+    /// コミットは SDK がビルド時に InformationalVersion へ「+コミット」として埋め込む。
+    /// </summary>
+    public static string BuildVersionText(System.Reflection.Assembly assembly)
+    {
+        var version = assembly.GetName().Version?.ToString(3) ?? "1.0.0";
+        var info = System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(assembly)?.InformationalVersion;
+        var plus = info?.IndexOf('+') ?? -1;
+        if (info == null || plus < 0 || plus + 1 >= info.Length) return $"v{version}";
+        var commit = info[(plus + 1)..];
+        return $"v{version} ({(commit.Length > 7 ? commit[..7] : commit)})";
+    }
 
     /// <summary>ウィンドウ位置などの保存用</summary>
     public UserPreferences Preferences => _prefs;
