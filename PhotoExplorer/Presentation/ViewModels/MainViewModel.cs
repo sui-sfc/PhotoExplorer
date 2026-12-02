@@ -27,6 +27,9 @@ public sealed class MainViewModel : ViewModelBase
     private readonly INormalizer _normalizer;
     private readonly MappingConfigProvider _mappings;
     private readonly UserPreferences _prefs;
+    private readonly CameraImportService _cameraImport;
+    private readonly CameraImportHistory _cameraHistory;
+    private readonly ICameraSourceProvider[] _cameraProviders;
 
     private readonly ConcurrentQueue<LogEntry> _pendingLog = new();
     private readonly DispatcherTimer _uiTimer;
@@ -45,8 +48,14 @@ public sealed class MainViewModel : ViewModelBase
         IPathResolver pathResolver,
         INormalizer normalizer,
         MappingConfigProvider mappings,
-        LibraryService library)
+        LibraryService library,
+        CameraImportService cameraImport,
+        CameraImportHistory cameraHistory,
+        IPortableCameraAccess portableCameras)
     {
+        _cameraImport = cameraImport;
+        _cameraHistory = cameraHistory;
+        _cameraProviders = [new DriveCameraSourceProvider(), portableCameras];
         Library = new LibraryViewModel(library);
         _useCase = useCase;
         _undo = undo;
@@ -104,12 +113,21 @@ public sealed class MainViewModel : ViewModelBase
             catch (Exception ex) { Dialogs.Error($"フォルダを開けませんでした:\n{ResourcesDirectory}\n\n{ex.Message}"); }
         });
 
+        ImportFromCameraCommand    = new AsyncRelayCommand(() => PendingCamera is { } c ? ImportFromCameraAsync(c, automatic: false) : Task.CompletedTask,
+                                                           () => !IsRunning && PendingCamera != null);
+        DismissCameraBannerCommand = new RelayCommand(() => { CameraBannerText = ""; PendingCamera = null; SetPendingWorkingCopy(null); });
+        FindCamerasCommand         = new AsyncRelayCommand(() => RefreshCamerasAsync(notify: true, forceAnnounce: true), () => !IsRunning);
+        BrowseWorkingCopyCommand   = new RelayCommand(() => Browse("作業用フォルダ（内蔵 SSD など）", v => WorkingCopyDirectory = v, WorkingCopyDirectory), () => !IsRunning);
+        OpenWorkingCopyCommand     = new RelayCommand(() => Shell.OpenFolder(WorkingCopyDirectory), () => Directory.Exists(WorkingCopyDirectory));
+        CopyPendingWorkingCopyCommand = new AsyncRelayCommand(CopyPendingWorkingCopyAsync, () => !IsRunning && _pendingWorkingCopy != null);
+
         _uiTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(150) };
         _uiTimer.Tick += (_, _) => { FlushLog(); UpdateClock(); };
 
         Statistics.LoadHistory(_history);
         UpdateTemplatePreview();
         _ = CheckExifToolAsync();
+        RefreshWorkingCopyUsage();
     }
 
     // ===================== 設定 =====================
@@ -200,6 +218,99 @@ public sealed class MainViewModel : ViewModelBase
     public bool DetectDuplicates        { get => _prefs.DetectDuplicates;        set { if (_prefs.DetectDuplicates != value)        { _prefs.DetectDuplicates = value;        Saved(); } } }
     public bool UseMetadataCache        { get => _prefs.UseMetadataCache;        set { if (_prefs.UseMetadataCache != value)        { _prefs.UseMetadataCache = value;        Saved(); } } }
     public bool CleanEmptySourceFolders { get => _prefs.CleanEmptySourceFolders; set { if (_prefs.CleanEmptySourceFolders != value) { _prefs.CleanEmptySourceFolders = value; Saved(); } } }
+
+    // ---- カメラからの取り込み ----
+
+    /// <summary>カメラ（SD カード・USB 接続）がつながったら知らせる</summary>
+    public bool CameraDetectEnabled
+    {
+        get => _prefs.CameraDetectEnabled;
+        set { if (_prefs.CameraDetectEnabled != value) { _prefs.CameraDetectEnabled = value; Saved(); if (!value) { CameraBannerText = ""; PendingCamera = null; } } }
+    }
+    /// <summary>確認せずに自動で取り込む</summary>
+    public bool CameraAutoImport { get => _prefs.CameraAutoImport; set { if (_prefs.CameraAutoImport != value) { _prefs.CameraAutoImport = value; Saved(); } } }
+
+    /// <summary>取り込んだ写真を検証（SHA-256）してからカードから削除する</summary>
+    public bool CameraDeleteAfterImport
+    {
+        get => _prefs.CameraDeleteAfterImport;
+        set
+        {
+            if (_prefs.CameraDeleteAfterImport == value) return;
+            if (value && !Dialogs.Confirm(
+                    "取り込んだ写真を、保存先のファイルと SHA-256 で照合できたものだけカメラのカードから削除します。\n" +
+                    "照合できなかった写真・対象外のファイル（動画など）はカードに残します。\n\n" +
+                    "カードから削除した写真は「元に戻す」をしてもカードには戻りません（取り込んだ写真は残ります）。\n\n有効にしますか？",
+                    "カードから削除", warning: true))
+            {
+                OnPropertyChanged();
+                return;
+            }
+            _prefs.CameraDeleteAfterImport = value;
+            Saved();
+        }
+    }
+
+    // ---- 作業用フォルダ（最新の取り込みを RAW 現像用に内蔵 SSD などへ） ----
+
+    /// <summary>カメラから取り込んだ写真を作業用フォルダにもコピーする</summary>
+    public bool WorkingCopyEnabled
+    {
+        get => _prefs.WorkingCopyEnabled;
+        set { if (_prefs.WorkingCopyEnabled != value) { _prefs.WorkingCopyEnabled = value; Saved(); RefreshWorkingCopyUsage(); } }
+    }
+    public string WorkingCopyDirectory
+    {
+        get => _prefs.WorkingCopyDirectory;
+        set { var v = value.Trim(); if (_prefs.WorkingCopyDirectory != v) { _prefs.WorkingCopyDirectory = v; Saved(); RefreshWorkingCopyUsage(); } }
+    }
+    /// <summary>作業用フォルダの上限（GB）。超えたら古い取り込みから順に削除する</summary>
+    public double WorkingCopyLimitGB
+    {
+        get => _prefs.WorkingCopyLimitGB;
+        set
+        {
+            var v = double.IsFinite(value) ? Math.Clamp(Math.Round(value, 1), 1, 100_000) : 100;
+            if (_prefs.WorkingCopyLimitGB != v) { _prefs.WorkingCopyLimitGB = v; Saved(); RefreshWorkingCopyUsage(); }
+        }
+    }
+    private long WorkingCopyLimitBytes => (long)(WorkingCopyLimitGB * WorkingCopyService.GiB);
+
+    private string _workingCopyUsageText = "";
+    /// <summary>作業用フォルダの使用量（例: 使用中 42.0 GB / 上限 100.0 GB（取り込み 3 回分））</summary>
+    public string WorkingCopyUsageText { get => _workingCopyUsageText; private set => SetField(ref _workingCopyUsageText, value); }
+
+    private int _usageVersion;
+    private void RefreshWorkingCopyUsage()
+    {
+        var root = WorkingCopyDirectory;
+        var limit = WorkingCopyLimitBytes;
+        var version = ++_usageVersion;
+        if (!WorkingCopyEnabled || string.IsNullOrWhiteSpace(root)) { WorkingCopyUsageText = ""; return; }
+        if (WorkingCopyService.Validate(root, OutputDirectory) is { } error) { WorkingCopyUsageText = error; return; }
+        _ = Task.Run(() => WorkingCopyService.List(root)).ContinueWith(t =>
+        {
+            if (version != _usageVersion) return;
+            WorkingCopyUsageText = t.IsCompletedSuccessfully
+                ? $"使用中 {WorkingCopyService.FormatSize(t.Result.Sum(f => f.Bytes))} / 上限 {WorkingCopyService.FormatSize(limit)}（取り込み {t.Result.Count:N0} 回分）"
+                : "";
+        }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    /// <summary>ウィンドウを閉じてもタスクトレイに常駐してカメラの接続を待つ</summary>
+    public bool MinimizeToTray { get => _prefs.MinimizeToTray; set { if (_prefs.MinimizeToTray != value) { _prefs.MinimizeToTray = value; Saved(); } } }
+
+    /// <summary>Windows のサインイン時にタスクトレイで起動する</summary>
+    public bool StartWithWindows
+    {
+        get => StartupRegistration.IsEnabled;
+        set
+        {
+            try { StartupRegistration.Set(value); }
+            catch (Exception ex) { Dialogs.Error($"スタートアップの設定を変更できませんでした:\n{ex.Message}"); }
+            OnPropertyChanged();
+        }
+    }
     public bool AllowInPlaceMove        { get => _prefs.AllowInPlaceMove;        set { if (_prefs.AllowInPlaceMove != value)        { _prefs.AllowInPlaceMove = value;        Saved(); } } }
     public bool FastDirectMove          { get => _prefs.FastDirectMove;          set { if (_prefs.FastDirectMove != value)          { _prefs.FastDirectMove = value;          Saved(); } } }
     public bool VerboseLog              { get => _prefs.VerboseLog;              set { if (_prefs.VerboseLog != value)              { _prefs.VerboseLog = value;              Saved(); } } }
@@ -513,6 +624,12 @@ public sealed class MainViewModel : ViewModelBase
     public RelayCommand OpenLicenseCommand { get; }
     public RelayCommand OpenExifToolSiteCommand { get; }
     public RelayCommand OpenResourcesFolderCommand { get; }
+    public AsyncRelayCommand ImportFromCameraCommand { get; }
+    public RelayCommand DismissCameraBannerCommand { get; }
+    public AsyncRelayCommand FindCamerasCommand { get; }
+    public RelayCommand BrowseWorkingCopyCommand { get; }
+    public RelayCommand OpenWorkingCopyCommand { get; }
+    public AsyncRelayCommand CopyPendingWorkingCopyCommand { get; }
 
     // ===================== 実行 =====================
 
@@ -587,13 +704,25 @@ public sealed class MainViewModel : ViewModelBase
                 return;
         }
 
+        await RunCoreAsync((progress, log, ct) => _useCase.ExecuteAsync(settings, progress, log, ct)!, validation.Warnings, showErrorDialog: true);
+    }
+
+    /// <summary>直近の実行で起きた予期しないエラー（自動取り込みの通知用）</summary>
+    private string? LastError { get; set; }
+
+    /// <summary>実行の共通部分（画面の初期化・進捗・ログ・結果の表示）。通常の実行とカメラからの取り込みで使う</summary>
+    private async Task<OrganizeResult?> RunCoreAsync(
+        Func<IProgress<OrganizeProgress>, IProgress<LogEntry>, CancellationToken, Task<OrganizeResult?>> run,
+        IEnumerable<string> warnings, bool showErrorDialog)
+    {
+        LastError = null;
         LogEntries.Clear();
         Assets.Clear();
         DuplicateGroups.Clear();
         _lastResult = null;
         RefreshAssets();
         OnPropertyChanged(nameof(DuplicateSummary));
-        foreach (var w in validation.Warnings) LogEntries.Add(LogEntry.Warn(w));
+        foreach (var w in warnings) LogEntries.Add(LogEntry.Warn(w));
 
         _cts = new CancellationTokenSource();
         _stopRequested = false;
@@ -618,15 +747,18 @@ public sealed class MainViewModel : ViewModelBase
 
         try
         {
-            var result = await _useCase.ExecuteAsync(settings, progress, logSink, _cts.Token);
-            ShowResult(result);
+            var result = await run(progress, logSink, _cts.Token);
+            if (result != null) ShowResult(result);
+            return result;
         }
         catch (Exception ex)
         {
             FlushLog();
             LogEntries.Add(LogEntry.Error($"予期しないエラー: {ex.Message}"));
             ProgressMessage = "エラーで停止しました";
-            Dialogs.Error($"処理中にエラーが発生しました:\n{ex.Message}");
+            if (showErrorDialog) Dialogs.Error($"処理中にエラーが発生しました:\n{ex.Message}");
+            LastError = ex.Message;
+            return null;
         }
         finally
         {
@@ -642,6 +774,273 @@ public sealed class MainViewModel : ViewModelBase
             OnPropertiesChanged(nameof(ProgressFraction), nameof(ProgressPercentText));
             try { Statistics.LoadHistory(_history); } catch { }
             _ = Library.ReloadIfLoadedAsync();
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        }
+    }
+
+    // ===================== カメラからの取り込み =====================
+
+    private readonly HashSet<string> _knownCameras = new(StringComparer.OrdinalIgnoreCase);
+    private int _cameraScanning;
+    private string _cameraBannerText = "";
+    private CameraSource? _pendingCamera;
+
+    /// <summary>新しいカメラを見つけたとき（タスクトレイの通知用）</summary>
+    public event EventHandler<CameraSource>? CameraDetected;
+    /// <summary>カメラからの取り込みが終わったとき（タスクトレイの通知用）</summary>
+    public event EventHandler<CameraImportResult>? CameraImportFinished;
+    /// <summary>自動取り込みができなかったとき（タスクトレイの通知用）</summary>
+    public event EventHandler<string>? CameraImportFailed;
+
+    public string CameraBannerText
+    {
+        get => _cameraBannerText;
+        private set { if (SetField(ref _cameraBannerText, value)) OnPropertyChanged(nameof(IsCameraBannerVisible)); }
+    }
+    public bool IsCameraBannerVisible => _cameraBannerText.Length > 0;
+
+    /// <summary>バナーの「取り込む」で取り込むカメラ</summary>
+    public CameraSource? PendingCamera
+    {
+        get => _pendingCamera;
+        private set
+        {
+            if (!SetField(ref _pendingCamera, value)) return;
+            OnPropertyChanged(nameof(HasPendingCamera));
+            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        }
+    }
+    public bool HasPendingCamera => _pendingCamera != null;
+
+    /// <summary>
+    /// つながっているカメラを調べ直す（機器の接続・取り外しのたびに呼ばれる）。
+    /// 新しく見つけたら知らせ、自動取り込みが有効なら取り込む。
+    /// </summary>
+    public async Task RefreshCamerasAsync(bool notify, bool forceAnnounce = false)
+    {
+        if (!CameraDetectEnabled && !forceAnnounce) return;
+        if (Interlocked.Exchange(ref _cameraScanning, 1) == 1) return;
+        try
+        {
+            var found = await Task.Run(() =>
+            {
+                var list = new List<CameraSource>();
+                foreach (var provider in _cameraProviders)
+                {
+                    try { list.AddRange(provider.Discover()); } catch { /* 片方が失敗しても続ける */ }
+                }
+                return list;
+            });
+
+            var ids = found.Select(c => c.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var added = found.Where(c => !_knownCameras.Contains(c.Id)).ToList();
+            _knownCameras.Clear();
+            _knownCameras.UnionWith(ids);
+
+            // 取り外されたら知らせを消す
+            if (PendingCamera != null && !ids.Contains(PendingCamera.Id))
+            {
+                PendingCamera = null;
+                if (!IsRunning) CameraBannerText = "";
+            }
+
+            var announce = forceAnnounce ? found : added;
+            if (announce.Count == 0)
+            {
+                if (forceAnnounce) { PendingCamera = null; CameraBannerText = "カメラは見つかりませんでした（DCIM フォルダのある SD カード・USB 接続のカメラを探します）"; }
+                return;
+            }
+
+            var camera = announce[0];
+            PendingCamera = camera;
+            CameraBannerText = announce.Count == 1
+                ? $"カメラを検出しました: {camera.DisplayName}"
+                : $"カメラを検出しました: {camera.DisplayName} ほか {announce.Count - 1} 台";
+            if (notify) CameraDetected?.Invoke(this, camera);
+
+            if (CameraAutoImport && !forceAnnounce && !IsRunning)
+                await ImportFromCameraAsync(camera, automatic: true);
+        }
+        finally { Interlocked.Exchange(ref _cameraScanning, 0); }
+    }
+
+    /// <summary>カメラの写真を、いまの設定（保存先・フォルダ構成・重複検出など）で COPY して取り込む</summary>
+    public async Task ImportFromCameraAsync(CameraSource camera, bool automatic)
+    {
+        if (IsRunning) return;
+
+        // USB 直結は一時フォルダに落としてから整理するので、検証には存在するフォルダを渡す
+        var input = camera.Kind == CameraSourceKind.Drive ? camera.MediaRoot : AppPaths.DataDirectory;
+        var deleteFromCard = CameraDeleteAfterImport;
+        var baseSettings = BuildSettings();
+        var settings = CameraImportService.BuildImportSettings(baseSettings, input, deleteFromCard);
+        var validation = SettingsValidator.Validate(settings, _pathResolver);
+        if (!validation.IsValid)
+        {
+            var message = "カメラから取り込めません。設定を確認してください:\n\n・" + string.Join("\n・", validation.Errors);
+            CameraBannerText = "カメラから取り込めません。保存先などの設定を確認してください";
+            if (automatic) CameraImportFailed?.Invoke(this, message);
+            else Dialogs.Error(message, "取り込めません");
+            return;
+        }
+
+        CameraBannerText = $"取り込んでいます: {camera.DisplayName}";
+        CameraImportResult? import = null;
+        WorkingCopyResult? workingCopy = null;
+        await RunCoreAsync(async (progress, log, ct) =>
+        {
+            import = await _cameraImport.ImportAsync(camera, baseSettings, deleteFromCard, progress, log, ct);
+            if (import.Organize is { Cancelled: false } organized && WorkingCopyEnabled)
+                workingCopy = await CopyToWorkingFolderAsync(organized, baseSettings.OutputDirectory, camera, automatic, progress, log, ct);
+            return import.Organize;
+        }, validation.Warnings, showErrorDialog: !automatic);
+
+        if (import != null)
+        {
+            if (import.Organize == null) ProgressMessage = import.Summary;
+            CameraBannerText = import.Summary + (workingCopy is { Copied: > 0 } w ? $" / 作業用フォルダにコピー {w.Copied:N0} ファイル" : "")
+                + (_pendingWorkingCopy != null ? " / 作業用フォルダの上限を超えるためコピーを保留しました" : "");
+            PendingCamera = null;
+            CameraImportFinished?.Invoke(this, import);
+        }
+        else
+        {
+            CameraBannerText = $"取り込みに失敗しました: {camera.DisplayName}";
+            if (automatic) CameraImportFailed?.Invoke(this, LastError ?? "取り込みに失敗しました。");
+        }
+    }
+
+    // ===================== 作業用フォルダ =====================
+
+    private (WorkingCopyPlan Plan, string Name)? _pendingWorkingCopy;
+
+    /// <summary>上限を超えるため確認待ちの作業用コピーがある</summary>
+    public bool HasPendingWorkingCopy => _pendingWorkingCopy != null;
+
+    /// <summary>作業用コピーが上限を超えるため確認が必要になったとき（タスクトレイの通知用）</summary>
+    public event EventHandler<string>? WorkingCopyNeedsConfirmation;
+
+    private void SetPendingWorkingCopy((WorkingCopyPlan Plan, string Name)? pending)
+    {
+        _pendingWorkingCopy = pending;
+        OnPropertyChanged(nameof(HasPendingWorkingCopy));
+        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>取り込みで新しく入った写真を作業用フォルダにもコピーする（失敗しても取り込み自体は成功のまま）</summary>
+    private async Task<WorkingCopyResult?> CopyToWorkingFolderAsync(
+        OrganizeResult organized, string outputDirectory, CameraSource camera, bool automatic,
+        IProgress<OrganizeProgress> progress, IProgress<LogEntry> log, CancellationToken ct)
+    {
+        var root = WorkingCopyDirectory;
+        if (WorkingCopyService.Validate(root, outputDirectory) is { } error)
+        {
+            log.Report(LogEntry.Warn($"作業用フォルダにはコピーしませんでした: {error}"));
+            return null;
+        }
+        try
+        {
+            var limit = WorkingCopyLimitBytes;
+            var plan = await Task.Run(() => WorkingCopyService.Plan(root, limit, WorkingCopyService.FilesFrom(organized, outputDirectory)), ct);
+            if (plan.Files.Count == 0) return null;
+            var name = $"{DateTime.Now:yyyy-MM-dd_HHmmss}_{camera.Name}";
+
+            if (plan.ExceedsLimit)
+            {
+                if (automatic)
+                {
+                    // 自動取り込みでは勝手に全部消さず、確認を待つ
+                    SetPendingWorkingCopy((plan, name));
+                    var message = $"今回の取り込み（{WorkingCopyService.FormatSize(plan.Bytes)}）が作業用フォルダの上限（{WorkingCopyService.FormatSize(plan.LimitBytes)}）を超えるため、作業用フォルダへのコピーを保留しました。";
+                    log.Report(LogEntry.Warn(message + "画面上部の「作業用フォルダにコピー」から実行できます。"));
+                    WorkingCopyNeedsConfirmation?.Invoke(this, message);
+                    return null;
+                }
+                if (!ConfirmOversizedWorkingCopy(plan))
+                {
+                    log.Report(LogEntry.Info("作業用フォルダにはコピーしませんでした（上限を超えるため）。"));
+                    return null;
+                }
+            }
+            return await WorkingCopyService.ApplyAsync(plan, name, progress, log, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            log.Report(LogEntry.Warn("作業用フォルダへのコピーを中断しました。"));
+            return null;
+        }
+        catch (Exception ex)
+        {
+            log.Report(LogEntry.Warn($"作業用フォルダにコピーできませんでした: {ex.Message}"));
+            return null;
+        }
+        finally { RefreshWorkingCopyUsage(); }
+    }
+
+    private static bool ConfirmOversizedWorkingCopy(WorkingCopyPlan plan) => Dialogs.Confirm(
+        $"今回の取り込み（{WorkingCopyService.FormatSize(plan.Bytes)}、{plan.Files.Count:N0} ファイル）は、" +
+        $"作業用フォルダの上限（{WorkingCopyService.FormatSize(plan.LimitBytes)}）を超えています。\n\n" +
+        (plan.ToEvict.Count > 0
+            ? $"作業用フォルダにある古い取り込み {plan.ToEvict.Count:N0} 回分（{WorkingCopyService.FormatSize(plan.EvictBytes)}）をすべて削除してからコピーします。\n"
+            : "") +
+        "ライブラリへの取り込みは済んでいます（この確認は作業用フォルダへのコピーだけです）。\n\n上限を超えてコピーしますか？",
+        "作業用フォルダの上限を超えます", warning: true);
+
+    /// <summary>自動取り込みで保留した作業用コピーを、確認してから実行する</summary>
+    private async Task CopyPendingWorkingCopyAsync()
+    {
+        if (_pendingWorkingCopy is not { } pending || IsRunning) return;
+        var files = pending.Plan.Files.Where(f => File.Exists(f.SourcePath)).ToList();
+        var plan = await Task.Run(() => WorkingCopyService.Plan(pending.Plan.Root, WorkingCopyLimitBytes, files));
+        if (plan.Files.Count == 0)
+        {
+            SetPendingWorkingCopy(null);
+            CameraBannerText = "作業用フォルダにコピーする写真が見つかりませんでした";
+            return;
+        }
+        if (plan.ExceedsLimit && !ConfirmOversizedWorkingCopy(plan)) return;
+        SetPendingWorkingCopy(null);
+
+        _cts = new CancellationTokenSource();
+        _stopRequested = false;
+        IsRunning = true;
+        IsIndeterminate = false;
+        ProgressValue = 0;
+        ProgressTotal = Math.Max(plan.Files.Count, 1);
+        _phaseProcessedBytes = 0;
+        _runClock.Restart();
+        _phase = RunPhase.Transferring;
+        _phaseStartedAt = DateTime.Now;
+        _phaseStartDone = 0;
+        _uiTimer.Start();
+        try
+        {
+            var r = await WorkingCopyService.ApplyAsync(plan, pending.Name, new Progress<OrganizeProgress>(OnProgress), new DirectLogSink(_pendingLog), _cts.Token);
+            ProgressMessage = $"作業用フォルダにコピーしました: {r.Copied:N0} ファイル（{WorkingCopyService.FormatSize(r.Bytes)}）";
+            CameraBannerText = ProgressMessage;
+        }
+        catch (OperationCanceledException)
+        {
+            ProgressMessage = "作業用フォルダへのコピーを中断しました";
+        }
+        catch (Exception ex)
+        {
+            ProgressMessage = "作業用フォルダにコピーできませんでした";
+            _pendingLog.Enqueue(LogEntry.Error($"作業用フォルダにコピーできませんでした: {ex.Message}"));
+            Dialogs.Error($"作業用フォルダにコピーできませんでした:\n{ex.Message}");
+        }
+        finally
+        {
+            _uiTimer.Stop();
+            FlushLog();
+            _runClock.Stop();
+            IsRunning = false;
+            EtaText = "";
+            ThroughputText = "";
+            _cts.Dispose();
+            _cts = null;
+            OnPropertiesChanged(nameof(ProgressFraction), nameof(ProgressPercentText));
+            RefreshWorkingCopyUsage();
             System.Windows.Input.CommandManager.InvalidateRequerySuggested();
         }
     }
@@ -761,7 +1160,8 @@ public sealed class MainViewModel : ViewModelBase
         if (!Dialogs.Confirm(
                 $"{run.RunAt} に行った {run.Mode}（{run.Record.OperationCount:N0} 件の操作）を取り消します。\n\n" +
                 "・コピーしたファイルは出力先から削除します（コピー後に変更されたものは残します）\n" +
-                "・移動・退避したファイルは元の場所に戻します\n\n続けますか？", "元に戻す", warning: true))
+                "・移動・退避したファイルは元の場所に戻します\n" +
+                "・カメラのカードから削除した写真は、取り込んだものを残します\n\n続けますか？", "元に戻す", warning: true))
             return;
 
         IsRunning = true;
@@ -770,6 +1170,7 @@ public sealed class MainViewModel : ViewModelBase
         try
         {
             var result = await _undo.UndoAsync(runId, run.Record.OutputDirectory);
+            try { _cameraHistory.ForgetRun(runId); } catch { } // カメラから取り込んだものは、次につないだときにもう一度取り込めるようにする
             LogEntries.Clear();
             foreach (var e in result.Log) LogEntries.Add(e);
             LogAppended?.Invoke(this, EventArgs.Empty);
@@ -892,6 +1293,7 @@ public sealed class MainViewModel : ViewModelBase
             case "Input":  InputDirectory = dir; break;
             case "Output": OutputDirectory = dir; break;
             case "Trash":  TrashDirectory = dir; break;
+            case "WorkingCopy": WorkingCopyDirectory = dir; break;
         }
     }
 }

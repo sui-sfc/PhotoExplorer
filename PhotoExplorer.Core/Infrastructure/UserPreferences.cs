@@ -33,6 +33,21 @@ public sealed class UserPreferences
     public string NoDateFolderName   { get; set; } = "_NoDate";
     public bool VerboseLog           { get; set; }
 
+    // カメラ・カードの取り込み
+    /// <summary>カメラや SD カードをつないだら知らせる</summary>
+    public bool CameraDetectEnabled  { get; set; } = true;
+    /// <summary>知らせずにすぐ取り込む</summary>
+    public bool CameraAutoImport     { get; set; }
+    /// <summary>取り込み後、検証できた写真をカードから削除する</summary>
+    public bool CameraDeleteAfterImport { get; set; }
+    /// <summary>ウィンドウを閉じてもタスクトレイに常駐する</summary>
+    public bool MinimizeToTray       { get; set; } = true;
+    /// <summary>取り込んだ写真を作業用フォルダ（内蔵 SSD など）にもコピーする</summary>
+    public bool WorkingCopyEnabled   { get; set; }
+    public string WorkingCopyDirectory { get; set; } = "";
+    /// <summary>作業用フォルダの上限（GB）。超えたら古い取り込みから削除する</summary>
+    public double WorkingCopyLimitGB { get; set; } = 100;
+
     public double WindowLeft   { get; set; } = double.NaN;
     public double WindowTop    { get; set; } = double.NaN;
     public double WindowWidth  { get; set; } = 1180;

@@ -41,6 +41,7 @@ You choose the folder layout with a template such as `{yyyy}/{mm}/{dd}/{camera}`
 - **Library view** — Browse your organized photos as thumbnails. Narrow them down by camera, lens, location, date range or rating, e.g. "only shots from the GR", "4 stars and up", or "taken in Kyoto".
 - **Shows statistics** — Charts by camera, lens, month, location, hour of day and day of week, plus a history of past runs.
 - **Safe to re-run** — Photos already in the destination are skipped, so you can point it at the whole SD card every time without creating duplicates.
+- **Import by plugging in your camera** — Notices SD cards and cameras or phones connected directly over USB (PTP / MTP), and imports only the new photos with one click. It can also import automatically without asking and stay in the system tray.
 
 ---
 
@@ -131,6 +132,24 @@ Files with identical content are grouped together with thumbnails. A green frame
 | 高速直接移動 (Fast direct move) | When moving to another drive, skips the SHA-256 re-read verification and `fsync`, deleting the source once the sizes match (opt-in, at your own risk) |
 | 撮影日がないファイルをまとめる (Group files with no capture date) | Collects files without a capture date, such as scans, into a folder like `_NoDate`. When off, the file's own timestamp is used |
 | 詳細ログ (Verbose log) | Logs what was read from every single file, for when photos aren't sorted as expected |
+| カメラ・SD カードをつないだら知らせる (Notify when a camera or SD card is connected) | Shows a banner when it finds an SD card or USB drive with a `DCIM` folder, or a camera or phone connected directly over USB |
+| 確認せずに自動で取り込む (Import automatically) | Imports new photos as soon as the camera is connected |
+| 取り込み後、検証できた写真をカードから削除 (Delete verified photos from the card) | Deletes from the card only the photos whose SHA-256 matches the imported file (off by default) |
+| 閉じるボタンでタスクトレイに常駐する (Stay in the system tray when closed) | Closing the window keeps the app in the system tray, where it keeps watching for cameras. To quit, right-click the tray icon → 「終了」 (Exit) |
+| Windows の起動時にタスクトレイで起動する (Start with Windows) | Starts in the system tray, without a window, when you sign in |
+| 取り込んだ写真を作業用フォルダにもコピー (Also copy imports to a working folder) | Also keeps newly imported photos in a working folder, for example on an internal SSD. When the size limit (GB) is exceeded, the oldest imports are deleted first |
+
+### Importing from a camera (カメラからの取り込み)
+
+Insert an SD card into a card reader, or connect a camera or phone with a USB cable, and a banner appears at the top of the window (or a tray notification while the window is closed). Click 「取り込む」 (Import) to **COPY** the photos using your current destination, folder template and duplicate settings.
+
+- Sources are SD cards and USB drives with a `DCIM` folder at the root, and cameras or phones connected directly over USB (PTP / MTP).
+- Photos that were already imported are skipped next time, so only new photos come in each time you connect the card. Undoing an import makes those photos importable again.
+- With "Delete verified photos from the card", only photos whose SHA-256 matches the file in the destination are deleted from the card. Files that are not imported (such as videos) and photos that could not be verified stay on the card. Undoing such an import keeps the imported photos instead of deleting them.
+- **Working folder (for RAW development)**: With "Also copy imports to a working folder", newly imported photos (and their sidecars) are also copied into one folder per import, such as `2026-12-02_153000_EOS_DIGITAL\2026\12\IMG_0001.CR3`.
+  - When the total exceeds the limit, the oldest import folders are deleted first. Only folders the app created (those with the hidden `.photoexplorer-working-copy` file) are deleted; folders you put there yourself are never touched. Anything you save inside an import folder, such as developed files, is deleted along with that folder.
+  - If a single import alone exceeds the limit, the app asks before deleting all older imports to make room. During automatic imports, the copy is put on hold until you confirm it from the notification or the 「作業用フォルダにコピー」 (Copy to working folder) button at the top of the window.
+  - Photos are still imported into your library as usual, so nothing is lost when working-folder files are deleted.
 
 ---
 
@@ -190,6 +209,7 @@ Under 詳細オプション (Advanced options), click カメラ名・レンズ�
 - **Copies are verified.** Each written file is read back and checked against the original.
 - **Moves across drives are careful.** MOVE to another drive runs as copy → verify → delete original.
 - **Everything is recorded.** Operations are logged one by one, so even if a run is stopped or the PC crashes, everything done up to that point can be undone.
+- **Camera cards are handled with care.** Camera imports always COPY, and the optional card cleanup deletes only photos whose SHA-256 matches the imported file.
 - **Settings are checked first.** Problems such as the same folder for input and destination, template typos, or an unwritable destination are reported before anything runs. MOVE asks for confirmation.
 
 ---
