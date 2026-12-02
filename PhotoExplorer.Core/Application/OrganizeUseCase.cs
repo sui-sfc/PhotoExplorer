@@ -116,7 +116,18 @@ public sealed class OrganizeUseCase : IOrganizeUseCase
         bool writes = s.Mode != OperationMode.DryRun;
         var outputRoot = string.IsNullOrWhiteSpace(s.OutputDirectory) ? DryRunOutputPlaceholder : s.OutputDirectory;
 
+        bool isInPlace = !string.IsNullOrWhiteSpace(s.OutputDirectory)
+            && !string.IsNullOrWhiteSpace(s.InputDirectory)
+            && PathUtil.PathEquals(s.InputDirectory, s.OutputDirectory);
+
         ctx.Add(LogEntry.Info($"開始: モード={ModeLabel(s.Mode)}  入力={s.InputDirectory}  出力={outputRoot}"));
+        if (writes && s.Mode == OperationMode.Move && (isInPlace || s.FastDirectMove))
+        {
+            var flags = new List<string>();
+            if (isInPlace) flags.Add("その場直接移動（In-place）");
+            if (s.FastDirectMove) flags.Add("高速直接移動（検証・ディスク同期省略・自己責任）");
+            ctx.Add(LogEntry.Warn("高速オプション有効: " + string.Join(" / ", flags)));
+        }
 
         try
         {
@@ -135,7 +146,7 @@ public sealed class OrganizeUseCase : IOrganizeUseCase
             // ----- 1. スキャン -----
             ctx.Report(RunPhase.Scanning, 0, 0, "", "ファイルを探しています...", force: true);
             var excluded = new List<string>();
-            if (!string.IsNullOrWhiteSpace(s.OutputDirectory)) excluded.Add(s.OutputDirectory);
+            if (!string.IsNullOrWhiteSpace(s.OutputDirectory) && !isInPlace) excluded.Add(s.OutputDirectory);
             if (!string.IsNullOrWhiteSpace(s.TrashDirectory)) excluded.Add(s.TrashDirectory);
 
             var scanProgress = new Progress<int>(n => ctx.Report(RunPhase.Scanning, 0, n, "", $"ファイルを探しています... {n:N0} 件"));
@@ -573,7 +584,7 @@ public sealed class OrganizeUseCase : IOrganizeUseCase
             }
 
             var r = move
-                ? await _fileOperator.MoveAsync(a.SourcePath, a.OutputPath!, s.VerifyCopies, a.FullHash, ct).ConfigureAwait(false)
+                ? await _fileOperator.MoveAsync(a.SourcePath, a.OutputPath!, s.VerifyCopies, a.FullHash, ct, fastCrossVolume: s.FastDirectMove).ConfigureAwait(false)
                 : await _fileOperator.CopyAsync(a.SourcePath, a.OutputPath!, s.VerifyCopies, a.FullHash, ct).ConfigureAwait(false);
 
             a.FullHash ??= r.Hash;
@@ -622,9 +633,11 @@ public sealed class OrganizeUseCase : IOrganizeUseCase
         try
         {
             var dest = SidecarDestination(a.SidecarPath, a.SourcePath, mainDest);
+            if (PathUtil.PathEquals(a.SidecarPath, dest)) return; // その場直接移動で既に所定の位置にある
             var size = new FileInfo(a.SidecarPath).Length;
+            var fast = ctx.Settings.FastDirectMove;
             var r = move
-                ? await _fileOperator.MoveAsync(a.SidecarPath, dest, verify: true, null, ct).ConfigureAwait(false)
+                ? await _fileOperator.MoveAsync(a.SidecarPath, dest, verify: !fast, null, ct, fastCrossVolume: fast).ConfigureAwait(false)
                 : await _fileOperator.CopyAsync(a.SidecarPath, dest, verify: true, null, ct).ConfigureAwait(false);
             if (r.Outcome == FileOpOutcome.Done)
                 _journal.Record(ctx.RunId, kind, a.SidecarPath, r.Path, r.Hash, size);

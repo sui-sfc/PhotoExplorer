@@ -27,6 +27,8 @@ public sealed class UserPreferences
     public bool DetectDuplicates     { get; set; } = true;
     public bool UseMetadataCache     { get; set; } = true;
     public bool CleanEmptySourceFolders { get; set; }
+    public bool AllowInPlaceMove     { get; set; }
+    public bool FastDirectMove       { get; set; }
     public bool UseNoDateFolder      { get; set; }
     public string NoDateFolderName   { get; set; } = "_NoDate";
     public bool VerboseLog           { get; set; }

@@ -200,6 +200,8 @@ public sealed class MainViewModel : ViewModelBase
     public bool DetectDuplicates        { get => _prefs.DetectDuplicates;        set { if (_prefs.DetectDuplicates != value)        { _prefs.DetectDuplicates = value;        Saved(); } } }
     public bool UseMetadataCache        { get => _prefs.UseMetadataCache;        set { if (_prefs.UseMetadataCache != value)        { _prefs.UseMetadataCache = value;        Saved(); } } }
     public bool CleanEmptySourceFolders { get => _prefs.CleanEmptySourceFolders; set { if (_prefs.CleanEmptySourceFolders != value) { _prefs.CleanEmptySourceFolders = value; Saved(); } } }
+    public bool AllowInPlaceMove        { get => _prefs.AllowInPlaceMove;        set { if (_prefs.AllowInPlaceMove != value)        { _prefs.AllowInPlaceMove = value;        Saved(); } } }
+    public bool FastDirectMove          { get => _prefs.FastDirectMove;          set { if (_prefs.FastDirectMove != value)          { _prefs.FastDirectMove = value;          Saved(); } } }
     public bool VerboseLog              { get => _prefs.VerboseLog;              set { if (_prefs.VerboseLog != value)              { _prefs.VerboseLog = value;              Saved(); } } }
 
     public bool UseNoDateFolder
@@ -533,6 +535,8 @@ public sealed class MainViewModel : ViewModelBase
         DetectDuplicates        = DetectDuplicates,
         UseMetadataCache        = UseMetadataCache,
         CleanEmptySourceFolders = CleanEmptySourceFolders,
+        AllowInPlaceMove        = AllowInPlaceMove,
+        FastDirectMove          = FastDirectMove,
         NoDateFolderName        = UseNoDateFolder ? NoDateFolderName : "",
         VerboseLog              = VerboseLog,
     };
@@ -566,6 +570,8 @@ public sealed class MainViewModel : ViewModelBase
             sb.AppendLine(settings.Mode == OperationMode.Move
                 ? "MOVE（移動）を実行します。入力フォルダの写真は出力フォルダへ移動し、元の場所からはなくなります。"
                 : "COPY（コピー）を実行します。元の写真はそのまま残ります。");
+            if (settings.Mode == OperationMode.Move && settings.FastDirectMove)
+                sb.AppendLine("※「高速直接移動（検証・ディスク同期省略・自己責任）」が有効です。");
             sb.AppendLine();
             sb.AppendLine($"入力: {settings.InputDirectory}");
             sb.AppendLine($"出力: {settings.OutputDirectory}");

@@ -90,6 +90,33 @@ public class FileOperatorTests
     }
 
     [Fact]
+    public async Task FastMove_MovesFileAndHandlesCollisions()
+    {
+        using var t = new TempDir();
+        var src1 = t.Write("in/1.jpg", "same-image-content");
+        var src2 = t.Write("in/2.jpg", "same-image-content");
+        var src3 = t.Write("in/3.jpg", "different-image-content");
+        var dst = t["out/photo.jpg"];
+
+        var r1 = await _op.MoveAsync(src1, dst, verify: false, fastCrossVolume: true);
+        Assert.Equal(FileOpOutcome.Done, r1.Outcome);
+        Assert.Equal(dst, r1.Path);
+        Assert.False(File.Exists(src1));
+        Assert.True(File.Exists(dst));
+
+        // 同一内容はスキップして元を残す
+        var r2 = await _op.MoveAsync(src2, dst, verify: false, fastCrossVolume: true);
+        Assert.Equal(FileOpOutcome.AlreadyExists, r2.Outcome);
+        Assert.True(File.Exists(src2));
+
+        // 内容が違う場合は _001 連番で移動
+        var r3 = await _op.MoveAsync(src3, dst, verify: false, fastCrossVolume: true);
+        Assert.Equal(FileOpOutcome.Done, r3.Outcome);
+        Assert.Equal(t["out/photo_001.jpg"], r3.Path);
+        Assert.False(File.Exists(src3));
+    }
+
+    [Fact]
     public async Task Trash_NeverSkipsAndNumbers()
     {
         using var t = new TempDir();
