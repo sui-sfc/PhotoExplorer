@@ -127,6 +127,8 @@ Files with identical content are grouped together with thumbnails. A green frame
 | 重複を探す (Find duplicates) | Turn off for a slightly faster run |
 | 前回の読み取り結果を再利用 (Reuse previous results) | Unchanged files reuse cached metadata, making repeat runs much faster |
 | MOVE 後に空になった入力フォルダを削除 (Clean empty source folders after MOVE) | Automatically removes subfolders under the input folder that become empty after moving (never deletes the input root itself) |
+| 同じフォルダ内でその場直接移動（In-place MOVE）を許可する (Allow in-place MOVE within the same folder) | Lets you MOVE with the same folder as both input and output. On the same drive, files are renamed with `File.Move` instead of copied, rebuilding the folder structure almost instantly (opt-in, at your own risk) |
+| 高速直接移動 (Fast direct move) | When moving to another drive, skips the SHA-256 re-read verification and `fsync`, deleting the source once the sizes match (opt-in, at your own risk) |
 | 撮影日がないファイルをまとめる (Group files with no capture date) | Collects files without a capture date, such as scans, into a folder like `_NoDate`. When off, the file's own timestamp is used |
 | 詳細ログ (Verbose log) | Logs what was read from every single file, for when photos aren't sorted as expected |
 

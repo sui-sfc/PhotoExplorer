@@ -48,6 +48,12 @@ public sealed class AppSettings
     /// <summary>MOVE 実行後に空になった入力側のサブフォルダを自動で削除する</summary>
     public bool CleanEmptySourceFolders { get; set; }
 
+    /// <summary>入力と出力に同じフォルダを指定した「その場直接移動（In-place MOVE）」を許可する（自己責任・同一ドライブなら File.Move で高速）</summary>
+    public bool AllowInPlaceMove { get; set; }
+
+    /// <summary>高速直接移動（自己責任）: 別ドライブ間の MOVE でも SHA-256 再読込検証とディスク同期を省略して高速化する</summary>
+    public bool FastDirectMove { get; set; }
+
     /// <summary>EXIF 日付がないファイルの置き場所（空ならファイル日時でテンプレートに従う）</summary>
     public string NoDateFolderName { get; set; } = string.Empty;
 

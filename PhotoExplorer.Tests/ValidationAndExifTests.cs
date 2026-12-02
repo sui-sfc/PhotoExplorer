@@ -23,6 +23,35 @@ public class SettingsValidatorTests
     }
 
     [Fact]
+    public void AllowInPlaceMove_ControlsSameFolderValidation()
+    {
+        using var t = new TempDir();
+        Directory.CreateDirectory(t["in"]);
+
+        // AllowInPlaceMove = false の MOVE はエラー
+        var disallowed = SettingsValidator.Validate(new AppSettings
+        {
+            InputDirectory = t["in"], OutputDirectory = t["in"], Mode = OperationMode.Move, AllowInPlaceMove = false,
+        }, Resolver, checkWritable: false);
+        Assert.False(disallowed.IsValid);
+
+        // AllowInPlaceMove = true の MOVE は警告のみで許可
+        var allowed = SettingsValidator.Validate(new AppSettings
+        {
+            InputDirectory = t["in"], OutputDirectory = t["in"], Mode = OperationMode.Move, AllowInPlaceMove = true,
+        }, Resolver, checkWritable: false);
+        Assert.True(allowed.IsValid);
+        Assert.Contains(allowed.Warnings, w => w.Contains("その場直接移動"));
+
+        // COPY は AllowInPlaceMove = true でも同じフォルダはエラーのまま
+        var copySame = SettingsValidator.Validate(new AppSettings
+        {
+            InputDirectory = t["in"], OutputDirectory = t["in"], Mode = OperationMode.Copy, AllowInPlaceMove = true,
+        }, Resolver, checkWritable: false);
+        Assert.False(copySame.IsValid);
+    }
+
+    [Fact]
     public void DryRun_DoesNotRequireOutput()
     {
         using var t = new TempDir();

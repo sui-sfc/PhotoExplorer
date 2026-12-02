@@ -265,6 +265,14 @@
                                           ToolTip="移動後に空になったサブフォルダを自動で片付けます（入力フォルダ自体は残ります）"/>
                             </WrapPanel>
                             <WrapPanel Margin="0,2,0,0">
+                                <CheckBox Content="同じフォルダ内でその場直接移動（In-place MOVE）を許可する（同一ドライブなら一瞬）"
+                                          IsChecked="{Binding AllowInPlaceMove}"
+                                          ToolTip="入力フォルダと出力フォルダに同じフォルダを指定して MOVE できるようにします。同一ドライブ内ならファイル実体をコピーせず直接移動（rename）するため高速です（自己責任）"/>
+                                <CheckBox Content="高速直接移動（自己責任・別ドライブ MOVE の検証とディスク同期を省略）"
+                                          IsChecked="{Binding FastDirectMove}"
+                                          ToolTip="別ドライブへの MOVE 時に SHA-256 再読込検証と fsync（ディスク強制同期）を省略し、サイズ一致のみで元ファイルを削除します。高速ですが、転送中の異常やストレージ障害時の安全性は低下します（自己責任）"/>
+                            </WrapPanel>
+                            <WrapPanel Margin="0,2,0,0">
                                 <CheckBox Content="撮影日がないファイルは次のフォルダにまとめる:" IsChecked="{Binding UseNoDateFolder}" Margin="0,3,6,3"/>
                                 <TextBox Width="120" Text="{Binding NoDateFolderName, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding UseNoDateFolder}"/>
                                 <CheckBox Content="詳細ログ（調査用）" IsChecked="{Binding VerboseLog}" Margin="18,3,16,3"/>

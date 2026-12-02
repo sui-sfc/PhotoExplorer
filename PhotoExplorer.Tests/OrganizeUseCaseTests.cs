@@ -143,6 +143,68 @@ public class OrganizeUseCaseTests
     }
 
     [ExifToolFact]
+    public async Task Move_InPlace_ReorganizesSameRootFolder_SkipsAlreadyOrganized_CleansEmptySubfolders_AndUndoRestores()
+    {
+        using var h = new Harness();
+        var root = h.Dir["in"];
+
+        // 1. 未整理のサブフォルダにある写真（XMP サイドカー付きを含む）
+        var messy1 = TestImages.CreateJpeg(h.Dir["in/card1/R0001.JPG"], "RICOH IMAGING COMPANY, LTD.", "RICOH GR IIIx", new DateTime(2024, 7, 15, 9, 5, 42));
+        var messy2 = TestImages.CreateJpeg(h.Dir["in/card1/R0002.JPG"], "RICOH IMAGING COMPANY, LTD.", "RICOH GR IIIx", new DateTime(2024, 7, 16, 18, 0, 0));
+        var messyXmp = h.Dir["in/card1/R0002.xmp"];
+        File.WriteAllText(messyXmp, "<x:xmpmeta/>");
+
+        // 2. 既に正しい配置になっている写真（スキップされてそのまま残るべき）
+        var sony = TestImages.CreateJpeg(h.Dir["in/card2/DSC0001.JPG"], "SONY", "ILCE-7M4", new DateTime(2023, 12, 31, 23, 59, 0));
+        var settings = new AppSettings
+        {
+            InputDirectory          = root,
+            OutputDirectory         = root,
+            FolderTemplate          = "{yyyy}/{mm}/{camera}",
+            Mode                    = OperationMode.DryRun,
+            AllowInPlaceMove        = true,
+            FastDirectMove          = true,
+            CleanEmptySourceFolders = true,
+            MaxDegreeOfParallelism  = 2,
+            ExifToolPath            = "exiftool",
+        };
+        var plan = await h.UseCase.ExecuteAsync(settings);
+        var organized = plan.Assets.Single(a => PathUtil.PathEquals(a.SourcePath, sony)).OutputPath!;
+        Directory.CreateDirectory(Path.GetDirectoryName(organized)!);
+        File.Move(sony, organized);
+        Directory.Delete(h.Dir["in/card2"]);
+        var organizedBytes = File.ReadAllBytes(organized);
+
+        settings.Mode = OperationMode.Move;
+        var res = await h.UseCase.ExecuteAsync(settings);
+
+        Assert.Equal(3, res.TotalScanned);
+        Assert.Equal(2, res.TotalProcessed); // 未整理の 2 枚のみ移動
+        Assert.Equal(1, res.TotalSkipped);   // 既に所定位置の 1 枚はスキップ
+        Assert.Equal(0, res.TotalErrors);
+        Assert.Contains(res.Log, l => l.Message.Contains("その場直接移動"));
+
+        // 未整理の写真が同じルート内の正しい構成へ移動され、空フォルダが片付いていること
+        var destDir = Path.Combine(root, "2024", "07", "RICOH_GR_IIIx");
+        Assert.True(File.Exists(Path.Combine(destDir, "R0001.JPG")));
+        Assert.True(File.Exists(Path.Combine(destDir, "R0002.JPG")));
+        Assert.True(File.Exists(Path.Combine(destDir, "R0002.xmp")));
+        Assert.False(Directory.Exists(h.Dir["in/card1"]));
+        Assert.True(Directory.Exists(root));
+
+        // 既に整理済みだった写真はそのまま無傷
+        Assert.Equal(organizedBytes, File.ReadAllBytes(organized));
+
+        // Undo で元の未整理フォルダへ復元可能
+        var undo = await h.Undo.UndoAsync(res.RunId, root);
+        Assert.Equal(0, undo.Failed);
+        Assert.True(File.Exists(messy1));
+        Assert.True(File.Exists(messy2));
+        Assert.True(File.Exists(messyXmp));
+        Assert.True(File.Exists(organized));
+    }
+
+    [ExifToolFact]
     public async Task DateFilter_CountsAsFiltered_NotErrors()
     {
         using var h = new Harness();
@@ -216,8 +278,8 @@ public class OrganizeUseCaseTests
         }
 
         public Task<FileOpResult> MoveAsync(string sourcePath, string destPath, bool verify,
-            string? knownSourceHash = null, CancellationToken cancellationToken = default) =>
-            inner.MoveAsync(sourcePath, destPath, verify, knownSourceHash, cancellationToken);
+            string? knownSourceHash = null, CancellationToken cancellationToken = default, bool fastCrossVolume = false) =>
+            inner.MoveAsync(sourcePath, destPath, verify, knownSourceHash, cancellationToken, fastCrossVolume);
 
         public Task<FileOpResult> MoveToTrashAsync(string sourcePath, string trashDirectory,
             CancellationToken cancellationToken = default) =>
