@@ -25,6 +25,24 @@ public class FileOperatorTests
     }
 
     [Fact]
+    public async Task CopyAndMove_KeepLastWriteTime_EvenWhenCreationTimeDiffers()
+    {
+        // 作成日時（今）と更新日時（過去）が違うファイルでも、コピー・移動後の更新日時は元のまま
+        using var t = new TempDir();
+        var when = new DateTime(2012, 1, 2, 3, 4, 5, DateTimeKind.Utc);
+        var src1 = t.Write("in/c.jpg", "copy");
+        var src2 = t.Write("in/m.jpg", "move");
+        File.SetLastWriteTimeUtc(src1, when);
+        File.SetLastWriteTimeUtc(src2, when);
+
+        var copied = await _op.CopyAsync(src1, t["out/c.jpg"], verify: true);
+        var moved = await _op.MoveAsync(src2, t["out/m.jpg"], verify: true);
+
+        Assert.Equal(when, File.GetLastWriteTimeUtc(copied.Path));
+        Assert.Equal(when, File.GetLastWriteTimeUtc(moved.Path));
+    }
+
+    [Fact]
     public async Task Copy_SkipsWhenIdenticalFileExists()
     {
         using var t = new TempDir();

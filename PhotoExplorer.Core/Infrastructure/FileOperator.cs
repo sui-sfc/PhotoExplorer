@@ -305,8 +305,11 @@ public sealed class FileOperator : IFileOperator
 
     private static void CopyTimestamps(FileInfo source, string dest)
     {
+        // 作成日時を設定できない OS（Linux など）では SetCreationTimeUtc が更新日時を書き換えてしまうため、
+        // 作成日時は Windows でだけ、更新日時より先に設定する
+        if (OperatingSystem.IsWindows())
+            try { File.SetCreationTimeUtc(dest, source.CreationTimeUtc); } catch { }
         try { File.SetLastWriteTimeUtc(dest, source.LastWriteTimeUtc); } catch { }
-        try { File.SetCreationTimeUtc(dest, source.CreationTimeUtc); } catch { }
     }
 
     internal static string Numbered(string path, int n)
