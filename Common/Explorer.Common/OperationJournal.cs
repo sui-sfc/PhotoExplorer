@@ -1,14 +1,19 @@
 using Microsoft.Data.Sqlite;
-using static PhotoExplorer.Infrastructure.SqliteDb;
+using static Explorer.Common.SqliteDb;
 
-namespace PhotoExplorer.Infrastructure;
+namespace Explorer.Common;
 
+/// <summary>
+/// 操作の種類。DB には名前で保存するので、片方のアプリしか使わない値も消したり名前を変えたりしないこと。
+/// </summary>
 public enum OperationKind
 {
     Copy,
     Move,
     Trash,
-    /// <summary>コピーしたあと、取り込み元（カメラのカード）から元ファイルを削除したもの。「元に戻す」でもコピーを消さない</summary>
+    /// <summary>埋め込みジャケット（cover.jpg）や埋め込み歌詞（.lrc）から新規書き出したファイル</summary>
+    Create,
+    /// <summary>コピーしたあと、取り込み元（カメラのカードなど）から元ファイルを削除したもの。「元に戻す」でもコピーを消さない</summary>
     CopySourceRemoved,
 }
 
@@ -18,7 +23,7 @@ public sealed record JournalEntry(
 
 /// <summary>
 /// 実行したファイル操作を 1 件ずつ即座に記録する。
-/// 途中で中断・クラッシュしても、記録済みの操作は「元に戻す」で取り消せる。
+/// 途中で中断・クラッシュしても、記録済みの操作（ジャケットや歌詞の自動書き出しを含む）は「元に戻す」で取り消せる。
 /// </summary>
 public sealed class OperationJournal : IDisposable
 {
@@ -46,7 +51,7 @@ public sealed class OperationJournal : IDisposable
         _insertCmd.Prepare();
     }
 
-    internal static void EnsureSchema(SqliteConnection conn) => Execute(conn, """
+    public static void EnsureSchema(SqliteConnection conn) => Execute(conn, """
         CREATE TABLE IF NOT EXISTS Operations (
             Id          INTEGER PRIMARY KEY AUTOINCREMENT,
             RunId       TEXT NOT NULL,
@@ -77,7 +82,7 @@ public sealed class OperationJournal : IDisposable
 
     /// <summary>
     /// コピー元を削除したコピー操作の種類を <see cref="OperationKind.CopySourceRemoved"/> に変える。
-    /// 「元に戻す」でコピーを消すと写真がどこにも残らなくなるため。
+    /// 「元に戻す」でコピーを消すとファイルがどこにも残らなくなるため。
     /// </summary>
     public void MarkSourceRemoved(string runId, string source)
     {

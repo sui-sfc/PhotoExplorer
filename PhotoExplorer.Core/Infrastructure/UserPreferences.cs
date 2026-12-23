@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using Newtonsoft.Json;
 using PhotoExplorer.Domain.Enums;
 
 namespace PhotoExplorer.Infrastructure;
@@ -57,39 +55,7 @@ public sealed class UserPreferences
     /// <summary>ライブラリ右側（プレビュー）の幅</summary>
     public double LibraryPreviewWidth { get; set; } = 340;
 
-    public static UserPreferences Load(string? path = null)
-    {
-        path ??= DefaultPath;
-        try
-        {
-            if (File.Exists(path))
-                return JsonConvert.DeserializeObject<UserPreferences>(File.ReadAllText(path)) ?? new UserPreferences();
-        }
-        catch (Exception ex)
-        {
-            // 壊れた設定ファイルは退避して既定値で起動する
-            Debug.WriteLine($"preferences.json を読み込めません: {ex.Message}");
-            try { File.Copy(path, path + ".bak", overwrite: true); } catch { }
-        }
-        return new UserPreferences();
-    }
+    public static UserPreferences Load(string? path = null) => JsonSettingsFile.Load<UserPreferences>(path ?? DefaultPath);
 
-    /// <summary>一時ファイルに書いてから置き換える（書き込み途中で落ちても壊れない）</summary>
-    public bool Save(string? path = null)
-    {
-        path ??= DefaultPath;
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var tmp = path + ".tmp";
-            File.WriteAllText(tmp, JsonConvert.SerializeObject(this, Formatting.Indented));
-            File.Move(tmp, path, overwrite: true);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"preferences.json を保存できません: {ex.Message}");
-            return false;
-        }
-    }
+    public bool Save(string? path = null) => JsonSettingsFile.Save(path ?? DefaultPath, this);
 }

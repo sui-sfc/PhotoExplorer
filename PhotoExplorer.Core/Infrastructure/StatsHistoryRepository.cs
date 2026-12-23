@@ -1,7 +1,7 @@
 using Microsoft.Data.Sqlite;
 using PhotoExplorer.Application;
 using PhotoExplorer.Domain.Enums;
-using static PhotoExplorer.Infrastructure.SqliteDb;
+using static Explorer.Common.SqliteDb;
 
 namespace PhotoExplorer.Infrastructure;
 
@@ -40,7 +40,7 @@ public sealed record RunHistoryRecord(
     int OperationCount);
 
 /// <summary>実行履歴（統計）を SQLite に保存する</summary>
-public sealed class StatsHistoryRepository : IDisposable
+public sealed class StatsHistoryRepository : IRunHistory, IDisposable
 {
     private readonly SqliteConnection _connection;
     private readonly object _lock = new();
