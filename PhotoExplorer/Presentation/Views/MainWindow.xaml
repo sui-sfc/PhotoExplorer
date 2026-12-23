@@ -417,8 +417,7 @@
                                                         <ColumnDefinition Width="*"/>
                                                     </Grid.ColumnDefinitions>
                                                     <TextBlock Text="{Binding Key}" Foreground="{DynamicResource MutedBrush}"/>
-                                                    <TextBox AutomationProperties.Name="{Binding Key}" Grid.Column="1" Text="{Binding Value, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
-                                                             Background="Transparent" Padding="0" TextWrapping="Wrap"/>
+                                                    <TextBox AutomationProperties.Name="{Binding Key}" Grid.Column="1" Text="{Binding Value, Mode=OneWay}" Style="{StaticResource SelectableText}"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
