@@ -70,9 +70,9 @@ Resources\
 └── exiftool_files\
 ```
 
-If ExifTool isn't found, a yellow banner appears at the top of the app. Its buttons do the work for you: exiftool.org を開く (Open exiftool.org) and Resources フォルダを開く (Open the Resources folder). After adding the files, click 再確認 (Check again). When 詳細オプション (Advanced options) shows "exiftool 13.xx を使用" (using exiftool 13.xx) in green, you're ready.
+If ExifTool isn't found, a yellow banner appears in the 整理・取り込み (Organize) tab. Its buttons do the work for you: exiftool.org を開く (Open exiftool.org) and Resources フォルダを開く (Open the Resources folder). After adding the files, click 再確認 (Check again). When the 設定 (Settings) tab shows "exiftool 13.xx を使用" (using exiftool 13.xx) in green, you're ready.
 
-If ExifTool is already on your PATH, it is used automatically. To use a copy somewhere else, set its location under 詳細オプション (Advanced options).
+If ExifTool is already on your PATH, it is used automatically. To use a copy somewhere else, set its location in the 設定 (Settings) tab.
 
 > Sorting by city (`{city}` etc.) requires ExifTool **12.78 or later**.
 
@@ -132,12 +132,23 @@ Files with identical content are grouped together with thumbnails. A green frame
 | 高速直接移動 (Fast direct move) | When moving to another drive, skips the SHA-256 re-read verification and `fsync`, deleting the source once the sizes match (opt-in, at your own risk) |
 | 撮影日がないファイルをまとめる (Group files with no capture date) | Collects files without a capture date, such as scans, into a folder like `_NoDate`. When off, the file's own timestamp is used |
 | 詳細ログ (Verbose log) | Logs what was read from every single file, for when photos aren't sorted as expected |
+
+### Settings tab (設定)
+
+![Settings tab](docs/images/05-settings.png)
+
+![Dark theme](docs/images/09-library-dark.png)
+
+| Setting | What it does |
+|---|---|
 | カメラ・SD カードをつないだら知らせる (Notify when a camera or SD card is connected) | Shows a banner when it finds an SD card or USB drive with a `DCIM` folder, or a camera or phone connected directly over USB |
 | 確認せずに自動で取り込む (Import automatically) | Imports new photos as soon as the camera is connected |
 | 取り込み後、検証できた写真をカードから削除 (Delete verified photos from the card) | Deletes from the card only the photos whose SHA-256 matches the imported file (off by default) |
 | 閉じるボタンでタスクトレイに常駐する (Stay in the system tray when closed) | Closing the window keeps the app in the system tray, where it keeps watching for cameras. To quit, right-click the tray icon → 「終了」 (Exit) |
 | Windows の起動時にタスクトレイで起動する (Start with Windows) | Starts in the system tray, without a window, when you sign in |
 | 取り込んだ写真を作業用フォルダにもコピー (Also copy imports to a working folder) | Also keeps newly imported photos in a working folder, for example on an internal SSD. When the size limit (GB) is exceeded, the oldest imports are deleted first |
+| 配色 (Theme) | Follow Windows (default), Light or Dark |
+| 確認ダイアログ (Confirmation dialogs) | Choose whether to confirm before COPY, before MOVE, and when closing during a run. Operations that cannot be undone are always confirmed |
 
 ### Importing from a camera (カメラからの取り込み)
 
@@ -186,7 +197,7 @@ Common combinations:
 
 ### Custom camera and lens names
 
-Under 詳細オプション (Advanced options), click カメラ名・レンズ名の置き換え設定を開く (Open camera/lens name mappings) to open `mappings.json` in Notepad. On the left, put the original name (a partial match works); on the right, the folder name you want. Save, and the next run uses it.
+In the 設定 (Settings) tab, click カメラ名・レンズ名の置き換え設定を開く (Open camera/lens name mappings) to open `mappings.json` in Notepad. On the left, put the original name (a partial match works); on the right, the folder name you want. Save, and the next run uses it.
 
 ```json
 {
@@ -217,7 +228,7 @@ Under 詳細オプション (Advanced options), click カメラ名・レンズ�
 ## FAQ
 
 **Camera names show as `Unknown`, or capture dates are wrong**
-ExifTool probably wasn't found. Check the ExifTool status under 詳細オプション (Advanced options). If that looks fine, turn on 詳細ログ (Verbose log) and run again: the log shows the Make / Model / date read from each file.
+ExifTool probably wasn't found. Check the ExifTool status in the 設定 (Settings) tab. If that looks fine, turn on 詳細ログ (Verbose log) and run again: the log shows the Make / Model / date read from each file.
 
 **City names show as `Unknown`**
 Either the photo has no GPS data or your ExifTool is older than 12.78.

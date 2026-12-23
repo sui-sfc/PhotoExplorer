@@ -23,10 +23,7 @@
     </ui:FluentWindow.TaskbarItemInfo>
 
     <ui:FluentWindow.InputBindings>
-        <KeyBinding Key="F5" Command="{Binding StartCommand}"/>
         <KeyBinding Key="Escape" Command="{Binding StopCommand}"/>
-        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveLogCommand}"/>
-        <KeyBinding Key="E" Modifiers="Control" Command="{Binding ExportCsvCommand}"/>
     </ui:FluentWindow.InputBindings>
 
     <ui:FluentWindow.Resources>
@@ -39,7 +36,7 @@
                     <ColumnDefinition Width="64"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"/>
-                <Border Grid.Column="1" Background="#EEF2F7" Height="16" CornerRadius="3">
+                <Border Grid.Column="1" Background="{DynamicResource BarTrackBrush}" Height="16" CornerRadius="3">
                     <Border Background="{Binding Fill}" CornerRadius="3" RenderTransformOrigin="0,0.5">
                         <Border.RenderTransform>
                             <ScaleTransform ScaleX="{Binding Ratio}"/>
@@ -47,7 +44,7 @@
                     </Border>
                 </Border>
                 <TextBlock Grid.Column="2" Text="{Binding Value, StringFormat={}{0:N0}}" HorizontalAlignment="Right"
-                           VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                           VerticalAlignment="Center" Foreground="{DynamicResource MutedBrush}"/>
             </Grid>
         </DataTemplate>
 
@@ -61,8 +58,8 @@
                         </Border.RenderTransform>
                     </Border>
                 </Grid>
-                <TextBlock Text="{Binding Label}" FontSize="10" HorizontalAlignment="Center" Margin="0,3,0,0"
-                           Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock Text="{Binding Label}" FontSize="11" HorizontalAlignment="Center" Margin="0,3,0,0"
+                           Foreground="{DynamicResource MutedBrush}"/>
             </StackPanel>
         </DataTemplate>
 
@@ -75,8 +72,8 @@
                         </Border.RenderTransform>
                     </Border>
                 </Grid>
-                <TextBlock Text="{Binding Label}" FontSize="10" HorizontalAlignment="Center" Margin="0,3,0,0"
-                           Foreground="{StaticResource MutedBrush}"/>
+                <TextBlock Text="{Binding Label}" FontSize="11" HorizontalAlignment="Center" Margin="0,3,0,0"
+                           Foreground="{DynamicResource MutedBrush}"/>
             </StackPanel>
         </DataTemplate>
 
@@ -104,7 +101,7 @@
 
         <!-- 集計バーの数字 -->
         <Style x:Key="SummaryLabel" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+            <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
             <Setter Property="Margin" Value="0,0,4,0"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
@@ -116,7 +113,7 @@
         </Style>
 
         <Style x:Key="ChartCard" TargetType="Border">
-            <Setter Property="BorderBrush" Value="#E2E8F0"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SubtleBorderBrush}"/>
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="8"/>
             <Setter Property="Padding" Value="14,4,14,12"/>
@@ -134,259 +131,20 @@
             <ui:TitleBar.Icon>
                 <ui:SymbolIcon Symbol="ImageMultiple24"/>
             </ui:TitleBar.Icon>
+            <ui:TitleBar.TrailingContent>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                    <TextBlock Text="{Binding AppVersion}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <ui:Button Content="{Binding ThemeButtonText}" Icon="{ui:SymbolIcon WeatherMoon24}"
+                               Command="{Binding ToggleThemeCommand}" Padding="8,3" FontSize="11.5"
+                               ToolTip="ライト表示とダーク表示を切り替えます"/>
+                </StackPanel>
+            </ui:TitleBar.TrailingContent>
         </ui:TitleBar>
 
     <DockPanel Grid.Row="1" Margin="12,0,12,12">
 
-        <!-- ======================= 設定 ======================= -->
-        <Border DockPanel.Dock="Top" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,8">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-
-                <Grid IsEnabled="{Binding IsIdle}">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-
-                    <!-- 入力 -->
-                    <TextBlock Grid.Row="0" Text="整理する写真" Style="{StaticResource FieldLabel}"/>
-                    <TextBox Grid.Row="0" Grid.Column="1" Margin="0,2" Tag="Input" AllowDrop="True"
-                             Text="{Binding InputDirectory, UpdateSourceTrigger=LostFocus}"
-                             ToolTip="写真が入っているフォルダ（サブフォルダも含めて探します）。フォルダをドラッグ＆ドロップしても指定できます。"/>
-                    <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal">
-                        <ui:Button Content="参照" Icon="{ui:SymbolIcon FolderOpen24}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BrowseInputCommand}"/>
-                        <Button Content="開く" Style="{StaticResource SmallButton}" Command="{Binding OpenInputCommand}"/>
-                    </StackPanel>
-
-                    <!-- 出力 -->
-                    <TextBlock Grid.Row="1" Text="保存先" Style="{StaticResource FieldLabel}"/>
-                    <TextBox Grid.Row="1" Grid.Column="1" Margin="0,2" Tag="Output" AllowDrop="True"
-                             Text="{Binding OutputDirectory, UpdateSourceTrigger=LostFocus}"
-                             ToolTip="整理したファイルを置くフォルダ（DRY_RUN では空でも構いません）"/>
-                    <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal">
-                        <ui:Button Content="参照" Icon="{ui:SymbolIcon FolderOpen24}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BrowseOutputCommand}"/>
-                        <Button Content="開く" Style="{StaticResource SmallButton}" Command="{Binding OpenOutputCommand}"/>
-                    </StackPanel>
-
-                    <!-- 重複の退避先 -->
-                    <TextBlock Grid.Row="2" Text="重複の退避先" Style="{StaticResource FieldLabel}"/>
-                    <TextBox Grid.Row="2" Grid.Column="1" Margin="0,2" Tag="Trash" AllowDrop="True"
-                             Text="{Binding TrashDirectory, UpdateSourceTrigger=LostFocus}"
-                             ToolTip="中身がまったく同じファイルが見つかったとき、余分な方を移すフォルダ。空なら元の場所に残します。"/>
-                    <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal">
-                        <ui:Button Content="参照" Icon="{ui:SymbolIcon FolderOpen24}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BrowseTrashCommand}"/>
-                        <Button Content="開く" Style="{StaticResource SmallButton}" Visibility="Hidden"/>
-                    </StackPanel>
-
-                    <!-- フォルダ構成・ファイル名 -->
-                    <TextBlock Grid.Row="3" Text="フォルダ構成" Style="{StaticResource FieldLabel}"/>
-                    <Grid Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,2">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="3*"/>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="2*"/>
-                        </Grid.ColumnDefinitions>
-                        <ComboBox IsEditable="True" ItemsSource="{Binding FolderPresets}" FontFamily="Consolas, Yu Gothic UI"
-                                  Text="{Binding FolderTemplate, UpdateSourceTrigger=PropertyChanged}"
-                                  ToolTip="{}{yyyy}/{mm}/{dd}/{camera} のように / で区切ります。一覧から選ぶこともできます。"/>
-                        <TextBlock Grid.Column="1" Text="ファイル名" Style="{StaticResource FieldLabel}" Margin="14,0,8,0"/>
-                        <ComboBox Grid.Column="2" IsEditable="True" ItemsSource="{Binding FileNamePresets}" FontFamily="Consolas, Yu Gothic UI"
-                                  Text="{Binding FileNameTemplate, UpdateSourceTrigger=PropertyChanged}"
-                                  ToolTip="空欄なら元のファイル名のまま。拡張子は自動で付きます。"/>
-                    </Grid>
-
-                    <!-- プレビュー -->
-                    <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,1,0,4">
-                        <TextBlock Text="{Binding TemplatePreview}" Style="{StaticResource Hint}" FontFamily="Consolas, Yu Gothic UI"
-                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-                        <TextBlock Text="{Binding TemplateProblem}" Foreground="#DC2626" FontSize="11"
-                                   Visibility="{Binding TemplateProblem, Converter={StaticResource BoolToVis}}"/>
-                    </StackPanel>
-
-                    <!-- モード・並列数・日付 -->
-                    <TextBlock Grid.Row="5" Text="モード" Style="{StaticResource FieldLabel}"/>
-                    <WrapPanel Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,2">
-                        <ComboBox Width="250" ItemsSource="{Binding OperationModes}" SelectedItem="{Binding OperationMode}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate>
-                                    <TextBlock Text="{Binding Converter={StaticResource ModeDisplay}}"/>
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <TextBlock Text="同時処理数" Style="{StaticResource FieldLabel}" Margin="18,0,6,0"/>
-                        <Slider Width="110" Minimum="1" Maximum="16" IsSnapToTickEnabled="True" TickFrequency="1"
-                                VerticalAlignment="Center" Value="{Binding MaxParallelism}"
-                                ToolTip="多いほど速くなりますが、HDD や NAS では 2〜4 程度がおすすめです"/>
-                        <TextBlock Text="{Binding MaxParallelism}" Width="24" Margin="6,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                    </WrapPanel>
-
-                    <!-- 日付・レーティングフィルタ -->
-                    <TextBlock Grid.Row="6" Text="絞り込み" Style="{StaticResource FieldLabel}"/>
-                    <WrapPanel Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,2">
-                        <DatePicker Width="120" SelectedDate="{Binding FilterStartDate}" ToolTip="この日以降に撮影した写真だけを対象にする"/>
-                        <TextBlock Text="〜" VerticalAlignment="Center" Margin="4,0"/>
-                        <DatePicker Width="120" SelectedDate="{Binding FilterEndDate}" ToolTip="この日までに撮影した写真だけを対象にする"/>
-                        <ComboBox Width="120" Margin="10,0,0,0" ItemsSource="{Binding MinRatingOptions}"
-                                  DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding MinRating}"
-                                  ToolTip="指定した★以上の写真だけを整理対象にします"/>
-                        <Button Content="解除" Style="{StaticResource SmallButton}" MinWidth="40" Command="{Binding ClearFilterCommand}"
-                                Visibility="{Binding HasDateFilter, Converter={StaticResource BoolToVis}}"/>
-                        <TextBlock Text="（未指定ならすべての写真が対象）" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
-                    </WrapPanel>
-
-                    <!-- 詳細オプション -->
-                    <Expander x:Name="OptionsExpander" Grid.Row="7" Grid.ColumnSpan="3" Header="詳細オプション" Margin="0,6,0,0">
-                        <StackPanel Margin="4,6,0,0">
-                            <WrapPanel>
-                                <CheckBox Content="動画（mp4 / mov など）も整理する" IsChecked="{Binding IncludeVideos}"/>
-                                <CheckBox Content="XMP サイドカーも一緒に動かす" IsChecked="{Binding IncludeSidecars}"
-                                          ToolTip="Lightroom などが作る IMG_0001.xmp を写真と同じフォルダへコピー/移動します"/>
-                                <CheckBox Content="コピー後に中身を検証する" IsChecked="{Binding VerifyCopies}"
-                                          ToolTip="書き込んだファイルを読み直して、元と同じかを確認します（少し遅くなりますが安全です）"/>
-                                <CheckBox Content="重複を探す" IsChecked="{Binding DetectDuplicates}"/>
-                                <CheckBox Content="前回の読み取り結果を再利用（2回目以降が速くなる）" IsChecked="{Binding UseMetadataCache}"/>
-                                <CheckBox Content="MOVE 後に空になった入力フォルダを削除" IsChecked="{Binding CleanEmptySourceFolders}"
-                                          ToolTip="移動後に空になったサブフォルダを自動で片付けます（入力フォルダ自体は残ります）"/>
-                            </WrapPanel>
-                            <WrapPanel Margin="0,2,0,0">
-                                <CheckBox Content="同じフォルダ内でその場直接移動（In-place MOVE）を許可する（同一ドライブなら一瞬）"
-                                          IsChecked="{Binding AllowInPlaceMove}"
-                                          ToolTip="入力フォルダと出力フォルダに同じフォルダを指定して MOVE できるようにします。同一ドライブ内ならファイル実体をコピーせず直接移動（rename）するため高速です（自己責任）"/>
-                                <CheckBox Content="高速直接移動（自己責任・別ドライブ MOVE の検証とディスク同期を省略）"
-                                          IsChecked="{Binding FastDirectMove}"
-                                          ToolTip="別ドライブへの MOVE 時に SHA-256 再読込検証と fsync（ディスク強制同期）を省略し、サイズ一致のみで元ファイルを削除します。高速ですが、転送中の異常やストレージ障害時の安全性は低下します（自己責任）"/>
-                            </WrapPanel>
-                            <WrapPanel Margin="0,2,0,0">
-                                <CheckBox Content="カメラ・SD カードをつないだら知らせる" IsChecked="{Binding CameraDetectEnabled}"
-                                          ToolTip="DCIM フォルダのある SD カード・USB メモリや、USB で直接つないだカメラ・スマートフォンを見つけたらお知らせします"/>
-                                <CheckBox Content="確認せずに自動で取り込む" IsChecked="{Binding CameraAutoImport}" IsEnabled="{Binding CameraDetectEnabled}"
-                                          ToolTip="つないだらすぐ、いまの保存先・フォルダ構成で新しい写真を COPY します（取り込み済みの写真は飛ばします）"/>
-                                <CheckBox Content="取り込み後、検証できた写真をカードから削除" IsChecked="{Binding CameraDeleteAfterImport}"
-                                          ToolTip="保存先のファイルと SHA-256 で一致を確認できた写真だけをカードから削除します。対象外のファイル（動画など）や確認できなかった写真は残します"/>
-                                <Button Content="カメラを探す" Style="{StaticResource SmallButton}" Margin="0,0,16,0" Command="{Binding FindCamerasCommand}"/>
-                            </WrapPanel>
-                            <WrapPanel Margin="0,2,0,0">
-                                <CheckBox Content="閉じるボタンでタスクトレイに常駐する" IsChecked="{Binding MinimizeToTray}"
-                                          ToolTip="ウィンドウを閉じても終了せず、タスクトレイでカメラの接続を待ちます。終了はトレイのアイコンを右クリック →「終了」"/>
-                                <CheckBox Content="Windows の起動時にタスクトレイで起動する" IsChecked="{Binding StartWithWindows}"/>
-                            </WrapPanel>
-                            <Grid Margin="0,2,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <CheckBox Content="取り込んだ写真を作業用フォルダにもコピー（RAW 現像用）:" IsChecked="{Binding WorkingCopyEnabled}" Margin="0,3,6,3"
-                                          ToolTip="最新の取り込みを内蔵 SSD などにも置いておきます。上限を超えたら古い取り込みのフォルダから順に削除します（自分で置いたフォルダには触りません）"/>
-                                <TextBox Grid.Column="1" Tag="WorkingCopy" Text="{Binding WorkingCopyDirectory, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding WorkingCopyEnabled}"
-                                         ToolTip="例: C:\Users\you\Pictures\RAW作業用（ライブラリの外のフォルダ）"/>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal" IsEnabled="{Binding WorkingCopyEnabled}">
-                                    <ui:Button Content="参照" Icon="{ui:SymbolIcon FolderOpen24}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BrowseWorkingCopyCommand}"/>
-                                    <Button Content="開く" Style="{StaticResource SmallButton}" Command="{Binding OpenWorkingCopyCommand}"/>
-                                    <TextBlock Text="上限" VerticalAlignment="Center" Margin="12,0,6,0"/>
-                                    <TextBox Width="70" Text="{Binding WorkingCopyLimitGB, UpdateSourceTrigger=LostFocus}" TextAlignment="Right"
-                                             ToolTip="作業用フォルダ全体の上限。超えたら古い取り込みから順に削除します。1 回の取り込みだけで超えるときは確認します"/>
-                                    <TextBlock Text="GB" VerticalAlignment="Center" Margin="6,0,0,0"/>
-                                </StackPanel>
-                            </Grid>
-                            <TextBlock Text="{Binding WorkingCopyUsageText}" Style="{StaticResource Hint}" Margin="24,0,0,4"
-                                       Visibility="{Binding WorkingCopyEnabled, Converter={StaticResource BoolToVis}}"/>
-                            <WrapPanel Margin="0,2,0,0">
-                                <CheckBox Content="撮影日がないファイルは次のフォルダにまとめる:" IsChecked="{Binding UseNoDateFolder}" Margin="0,3,6,3"/>
-                                <TextBox Width="120" Text="{Binding NoDateFolderName, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding UseNoDateFolder}"/>
-                                <CheckBox Content="詳細ログ（調査用）" IsChecked="{Binding VerboseLog}" Margin="18,3,16,3"/>
-                            </WrapPanel>
-                            <Grid Margin="0,6,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="exiftool の場所" Style="{StaticResource FieldLabel}"/>
-                                <TextBox Grid.Column="1" Text="{Binding ExifToolPath, UpdateSourceTrigger=LostFocus}"
-                                         ToolTip="空欄なら Resources フォルダ → PATH の順に自動で探します"/>
-                                <StackPanel Grid.Column="2" Orientation="Horizontal">
-                                    <ui:Button Content="参照" Icon="{ui:SymbolIcon FolderOpen24}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BrowseExifToolCommand}"/>
-                                    <Button Content="再確認" Style="{StaticResource SmallButton}" Command="{Binding CheckExifToolCommand}"/>
-                                </StackPanel>
-                            </Grid>
-                            <TextBlock Margin="0,3,0,0" FontSize="11" TextWrapping="Wrap" Text="{Binding ExifToolStatus}">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Foreground" Value="#B45309"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsExifToolOk}" Value="True">
-                                                <Setter Property="Foreground" Value="#15803D"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <WrapPanel Margin="0,6,0,0">
-                                <Button Content="カメラ名・レンズ名の置き換え設定を開く" Style="{StaticResource LinkButton}" Command="{Binding OpenMappingsCommand}" Margin="0,0,18,0"/>
-                                <Button Content="設定・データの保存フォルダを開く" Style="{StaticResource LinkButton}" Command="{Binding OpenDataFolderCommand}"/>
-                            </WrapPanel>
-                        </StackPanel>
-                    </Expander>
-                </Grid>
-
-                <!-- 操作ボタン -->
-                <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Top">
-                    <ui:Button Command="{Binding StartCommand}" Appearance="Primary" Icon="{ui:SymbolIcon Play24}"
-                               Content="{Binding StartButtonText}" ToolTip="F5" FontWeight="SemiBold"
-                               HorizontalAlignment="Stretch" MinWidth="190" Padding="16,10" Margin="0,0,0,6"/>
-                    <ui:Button Content="停止" Command="{Binding StopCommand}" Icon="{ui:SymbolIcon Stop24}" ToolTip="Esc"
-                               HorizontalAlignment="Stretch" Padding="16,8" Margin="0,0,0,6"/>
-                    <ui:Button Content="直前の実行を元に戻す" Command="{Binding UndoLastRunCommand}" Icon="{ui:SymbolIcon ArrowUndo24}"
-                               ToolTip="直近の COPY / MOVE を取り消します（古い実行は「統計」タブの履歴から）"
-                               HorizontalAlignment="Stretch" Padding="16,8" Margin="0,0,0,6"/>
-                    <TextBlock Text="{Binding AppVersion}" Style="{StaticResource Hint}" HorizontalAlignment="Right" Margin="0,4,0,0"/>
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- ======================= exiftool が見つからないときの案内 ======================= -->
-        <Border DockPanel.Dock="Top" Background="{DynamicResource SystemFillColorCautionBackgroundBrush}" BorderBrush="#FCD34D" BorderThickness="1" CornerRadius="8"
-                Padding="14,10" Margin="0,0,0,8"
-                Visibility="{Binding ShowExifToolWarning, Converter={StaticResource BoolToVis}}">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="exiftool.org を開く" Style="{StaticResource SmallButton}" Command="{Binding OpenExifToolSiteCommand}"/>
-                    <Button Content="Resources フォルダを開く" Style="{StaticResource SmallButton}" Command="{Binding OpenResourcesFolderCommand}"/>
-                    <Button Content="再確認" Style="{StaticResource SmallButton}" Command="{Binding CheckExifToolCommand}"/>
-                </StackPanel>
-                <StackPanel>
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Warning24" Foreground="#B45309" Margin="0,0,6,0"/>
-                        <TextBlock Text="exiftool が見つかりません（JPEG / 標準 RAW は内蔵リーダーで対応）" FontWeight="Bold" Foreground="#92400E"/>
-                    </StackPanel>
-                    <TextBlock TextWrapping="Wrap" Foreground="#92400E" Margin="0,2,0,0">
-                        HEIC・CR3・動画や GPS からの都市名変換（{city} 等）には exiftool（無料）が必要です。exiftool.org から Windows 版（64-bit の zip）をダウンロードし、
-                        中の exiftool(-k).exe と exiftool_files フォルダを Resources フォルダに入れて「再確認」を押してください。
-                    </TextBlock>
-                </StackPanel>
-            </DockPanel>
-        </Border>
-
         <!-- ======================= カメラ検出バナー ======================= -->
-        <Border DockPanel.Dock="Top" Background="#ECFDF5" BorderBrush="#10B981" BorderThickness="1" CornerRadius="8"
+        <Border DockPanel.Dock="Top" Background="{DynamicResource SuccessBannerBgBrush}" BorderBrush="{DynamicResource SuccessBannerBorderBrush}" BorderThickness="1" CornerRadius="8"
                 Padding="12,8" Margin="0,0,0,8"
                 Visibility="{Binding IsCameraBannerVisible, Converter={StaticResource BoolToVis}}">
             <DockPanel>
@@ -402,156 +160,51 @@
                     <Button Content="閉じる" Style="{StaticResource SmallButton}" Command="{Binding DismissCameraBannerCommand}"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <ui:SymbolIcon Symbol="Camera24" Foreground="#047857" Margin="0,0,8,0"/>
-                    <TextBlock Text="{Binding CameraBannerText}" FontWeight="SemiBold" Foreground="#065F46" VerticalAlignment="Center"
+                    <ui:SymbolIcon Symbol="Camera24" Foreground="{DynamicResource SuccessTextBrush}" Margin="0,0,8,0"/>
+                    <TextBlock Text="{Binding CameraBannerText}" FontWeight="SemiBold" Foreground="{DynamicResource SuccessTextBrush}" VerticalAlignment="Center"
                                TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
             </DockPanel>
         </Border>
 
-        <!-- ======================= 進捗 ======================= -->
-        <Border DockPanel.Dock="Top" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1" CornerRadius="8" Padding="14,8" Margin="0,0,0,8">
-            <StackPanel>
-                <Grid>
-                    <TextBlock Text="{Binding ProgressMessage}" TextTrimming="CharacterEllipsis" Margin="0,0,340,0" FontWeight="SemiBold"/>
-                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                        <TextBlock Text="{Binding ThroughputText}" Style="{StaticResource Hint}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding EtaText}" Style="{StaticResource Hint}" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding ElapsedText}" Style="{StaticResource Hint}" Margin="0,0,12,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding ProgressPercentText}" FontWeight="Bold" VerticalAlignment="Center"/>
-                    </StackPanel>
-                </Grid>
-                <ProgressBar Height="8" Margin="0,6,0,4" Foreground="{StaticResource AccentBrush}"
-                             IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
-                             Maximum="{Binding ProgressTotal, Mode=OneWay}"
-                             Value="{Binding ProgressValue, Mode=OneWay}"/>
-                <TextBlock Text="{Binding CurrentFile}" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
-
-                <!-- 集計 -->
-                <WrapPanel Margin="0,6,0,0">
-                    <TextBlock Text="見つかった" Style="{StaticResource SummaryLabel}"/>
-                    <TextBlock Text="{Binding SummaryScanned, StringFormat={}{0:N0}}" Style="{StaticResource SummaryValue}"/>
-                    <TextBlock Text="{Binding ProcessedLabel}" Style="{StaticResource SummaryLabel}"/>
-                    <TextBlock Text="{Binding SummaryProcessed, StringFormat={}{0:N0}}" Style="{StaticResource SummaryValue}" Foreground="#15803D"/>
-                    <TextBlock Text="スキップ" Style="{StaticResource SummaryLabel}"/>
-                    <TextBlock Text="{Binding SummarySkipped, StringFormat={}{0:N0}}" Style="{StaticResource SummaryValue}" Foreground="#0369A1"/>
-                    <TextBlock Text="重複" Style="{StaticResource SummaryLabel}"/>
-                    <TextBlock Text="{Binding SummaryDuplicates, StringFormat={}{0:N0}}" Style="{StaticResource SummaryValue}" Foreground="#C2410C"/>
-                    <TextBlock Text="対象外" Style="{StaticResource SummaryLabel}"/>
-                    <TextBlock Text="{Binding SummaryFiltered, StringFormat={}{0:N0}}" Style="{StaticResource SummaryValue}" Foreground="#475569"/>
-                    <TextBlock Text="エラー" Style="{StaticResource SummaryLabel}"/>
-                    <TextBlock Text="{Binding SummaryErrors, StringFormat={}{0:N0}}" Style="{StaticResource SummaryValue}" Foreground="#DC2626"/>
-                    <TextBlock Text="{Binding LastRunText}" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
-                </WrapPanel>
-            </StackPanel>
+        <!-- ======================= 実行中の表示（「整理・取り込み」以外のタブを見ているとき） ======================= -->
+        <Border DockPanel.Dock="Top" Background="{DynamicResource InfoBannerBgBrush}" BorderBrush="{DynamicResource InfoBannerBorderBrush}"
+                BorderThickness="1" CornerRadius="8" Padding="10,6" Margin="0,0,0,8">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsRunning}" Value="True"/>
+                                <Condition Binding="{Binding IsSelected, ElementName=OrganizeTab}" Value="False"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                    <TextBlock Text="{Binding ProgressPercentText}" FontWeight="Bold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <ui:Button Content="停止 (Esc)" Icon="{ui:SymbolIcon Stop24}" Padding="8,3" Command="{Binding StopCommand}"/>
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding ProgressMessage}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                    <ProgressBar Height="6" Margin="0,4,0,0" Foreground="{DynamicResource AccentBrush}" AutomationProperties.Name="進捗"
+                                 IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
+                                 Maximum="{Binding ProgressTotal, Mode=OneWay}"
+                                 Value="{Binding ProgressValue, Mode=OneWay}"/>
+                </StackPanel>
+            </DockPanel>
         </Border>
 
         <!-- ======================= ステータスバー ======================= -->
         <TextBlock DockPanel.Dock="Bottom" Text="{Binding StatusMessage}" Style="{StaticResource Hint}" Margin="4,6,0,0"
                    Visibility="{Binding StatusMessage, Converter={StaticResource BoolToVis}}"/>
 
-        <!-- ======================= タブ ======================= -->
+        <!-- ======================= メインタブ ======================= -->
         <TabControl x:Name="MainTabs" Padding="8">
-
-            <!-- 実行ログ -->
-            <TabItem>
-                <TabItem.Header>
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="TextBulletListLtr24" Margin="0,0,6,0"/>
-                        <TextBlock Text="実行ログ"/>
-                    </StackPanel>
-                </TabItem.Header>
-                <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6" LastChildFill="False">
-                        <TextBlock Text="表示" Style="{StaticResource FieldLabel}"/>
-                        <ComboBox Width="130" ItemsSource="{Binding LogFilters}" DisplayMemberPath="Value" SelectedValuePath="Key"
-                                  SelectedValue="{Binding LogFilterLevel}"/>
-                        <TextBlock Text="検索" Style="{StaticResource FieldLabel}" Margin="14,0,8,0"/>
-                        <TextBox Width="220" Text="{Binding LogSearch, UpdateSourceTrigger=PropertyChanged, Delay=250}"/>
-                        <CheckBox Content="自動スクロール" IsChecked="{Binding AutoScroll}" Margin="14,0,0,0"/>
-                        <Button DockPanel.Dock="Right" Content="クリア" Style="{StaticResource SmallButton}" Command="{Binding ClearLogCommand}"/>
-                        <Button DockPanel.Dock="Right" Content="ログを保存 (Ctrl+S)" Style="{StaticResource SmallButton}" Command="{Binding SaveLogCommand}"/>
-                    </DockPanel>
-                    <ListBox x:Name="LogListBox" ItemsSource="{Binding LogView}"
-                             FontFamily="Cascadia Mono, Consolas, MS Gothic" FontSize="12"
-                             BorderBrush="{StaticResource BorderBrush}"
-                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
-                             ScrollViewer.HorizontalScrollBarVisibility="Auto">
-                        <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Padding" Value="4,0"/>
-                            </Style>
-                        </ListBox.ItemContainerStyle>
-                        <ListBox.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal">
-                                    <TextBlock Text="{Binding Time, StringFormat=HH:mm:ss}" Foreground="#94A3B8" Margin="0,0,8,0"/>
-                                    <TextBlock Text="{Binding LevelTag}" Width="44" Foreground="{Binding Level, Converter={StaticResource LogLevelToBrush}}"/>
-                                    <TextBlock Text="{Binding Message}" Foreground="{Binding Level, Converter={StaticResource LogLevelToBrush}}"/>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ListBox.ItemTemplate>
-                    </ListBox>
-                </DockPanel>
-            </TabItem>
-
-            <!-- ファイル一覧 -->
-            <TabItem>
-                <TabItem.Header>
-                    <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="DocumentBulletList24" Margin="0,0,6,0"/>
-                        <TextBlock Text="ファイル一覧"/>
-                    </StackPanel>
-                </TabItem.Header>
-                <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6" LastChildFill="False">
-                        <TextBlock Text="状態" Style="{StaticResource FieldLabel}"/>
-                        <ComboBox Width="170" ItemsSource="{Binding AssetFilters}" SelectedItem="{Binding AssetFilter}"/>
-                        <TextBlock Text="検索" Style="{StaticResource FieldLabel}" Margin="14,0,8,0"/>
-                        <TextBox Width="240" Text="{Binding AssetSearch, UpdateSourceTrigger=PropertyChanged, Delay=300}"
-                                 ToolTip="ファイル名・フォルダ・カメラ・レンズ・メッセージで絞り込み"/>
-                        <TextBlock Text="{Binding AssetCountText}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="14,0,0,0"/>
-                        <Button DockPanel.Dock="Right" Content="CSV で保存 (Ctrl+E)" Style="{StaticResource SmallButton}" Command="{Binding ExportCsvCommand}"/>
-                    </DockPanel>
-                    <DataGrid x:Name="AssetsGrid" ItemsSource="{Binding AssetsView}" AutoGenerateColumns="False" IsReadOnly="True"
-                              HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#EEF2F7"
-                              BorderBrush="{StaticResource BorderBrush}" SelectionMode="Single"
-                              EnableRowVirtualization="True" EnableColumnVirtualization="True"
-                              VirtualizingPanel.VirtualizationMode="Recycling" CanUserAddRows="False">
-                        <DataGrid.InputBindings>
-                            <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenFileCommand}"
-                                          CommandParameter="{Binding SelectedItem, ElementName=AssetsGrid}"/>
-                        </DataGrid.InputBindings>
-                        <DataGrid.ContextMenu>
-                            <ContextMenu>
-                                <MenuItem Header="ファイルを開く" Command="{Binding OpenFileCommand}"
-                                          CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                <MenuItem Header="元の場所をエクスプローラーで表示" Command="{Binding ShowInExplorerCommand}"
-                                          CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                                <MenuItem Header="出力先をエクスプローラーで表示" Command="{Binding ShowOutputInExplorerCommand}"
-                                          CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
-                            </ContextMenu>
-                        </DataGrid.ContextMenu>
-                        <DataGrid.RowStyle>
-                            <Style TargetType="DataGridRow">
-                                <Setter Property="Background" Value="{Binding Status, Converter={StaticResource StatusToBrush}}"/>
-                                <Setter Property="ToolTip" Value="{Binding Message}"/>
-                            </Style>
-                        </DataGrid.RowStyle>
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Header="状態" Binding="{Binding StatusDisplay}" Width="150"/>
-                            <DataGridTextColumn Header="ファイル名" Binding="{Binding FileName}" Width="170"/>
-                            <DataGridTextColumn Header="撮影日時" Binding="{Binding ShotAtDisplay}" Width="150" SortMemberPath="ShotAt"/>
-                            <DataGridTextColumn Header="カメラ" Binding="{Binding Camera}" Width="130"/>
-                            <DataGridTextColumn Header="レンズ" Binding="{Binding Lens}" Width="130"/>
-                            <DataGridTextColumn Header="サイズ" Binding="{Binding FileSizeText}" Width="75" SortMemberPath="FileSize"/>
-                            <DataGridTextColumn Header="場所" Binding="{Binding Location}" Width="110"/>
-                            <DataGridTextColumn Header="出力先" Binding="{Binding OutputPath}" Width="*"/>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </DockPanel>
-            </TabItem>
 
             <!-- ライブラリ -->
             <TabItem x:Name="LibraryTab">
@@ -563,21 +216,21 @@
                 </TabItem.Header>
                 <DockPanel DataContext="{Binding Library}">
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,2">
-                        <ComboBox Width="190" Margin="0,0,6,4" ItemsSource="{Binding Cameras}" SelectedItem="{Binding Camera}" ToolTip="カメラで絞り込む"/>
-                        <ComboBox Width="190" Margin="0,0,6,4" ItemsSource="{Binding Lenses}" SelectedItem="{Binding Lens}" ToolTip="レンズで絞り込む"/>
-                        <ComboBox Width="155" Margin="0,0,6,4" ItemsSource="{Binding Locations}" SelectedItem="{Binding Location}" ToolTip="撮影地で絞り込む（GPS 付きの写真のみ）"/>
-                        <ComboBox Width="150" Margin="0,0,6,4" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}"/>
-                        <ComboBox Width="140" Margin="0,0,6,4" ItemsSource="{Binding Ratings}" SelectedItem="{Binding Rating}"/>
-                        <ComboBox Width="175" Margin="0,0,6,4" ItemsSource="{Binding Sorts}" DisplayMemberPath="Value" SelectedValuePath="Key"
+                        <ComboBox AutomationProperties.Name="カメラで絞り込み" Width="190" Margin="0,0,6,4" ItemsSource="{Binding Cameras}" SelectedItem="{Binding Camera}" ToolTip="カメラで絞り込む"/>
+                        <ComboBox AutomationProperties.Name="レンズで絞り込み" Width="190" Margin="0,0,6,4" ItemsSource="{Binding Lenses}" SelectedItem="{Binding Lens}" ToolTip="レンズで絞り込む"/>
+                        <ComboBox AutomationProperties.Name="撮影地で絞り込み" Width="155" Margin="0,0,6,4" ItemsSource="{Binding Locations}" SelectedItem="{Binding Location}" ToolTip="撮影地で絞り込む（GPS 付きの写真のみ）"/>
+                        <ComboBox AutomationProperties.Name="種類で絞り込み" Width="150" Margin="0,0,6,4" ItemsSource="{Binding Kinds}" SelectedItem="{Binding Kind}"/>
+                        <ComboBox AutomationProperties.Name="評価で絞り込み" Width="140" Margin="0,0,6,4" ItemsSource="{Binding Ratings}" SelectedItem="{Binding Rating}"/>
+                        <ComboBox AutomationProperties.Name="並び順" Width="175" Margin="0,0,6,4" ItemsSource="{Binding Sorts}" DisplayMemberPath="Value" SelectedValuePath="Key"
                                   SelectedValue="{Binding Sort}"/>
                     </WrapPanel>
                     <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,4">
                         <TextBlock Text="撮影日" Style="{StaticResource FieldLabel}"/>
-                        <DatePicker Width="115" SelectedDate="{Binding From}" Margin="0,0,0,4"/>
+                        <DatePicker AutomationProperties.Name="撮影日の開始" Width="115" SelectedDate="{Binding From}" Margin="0,0,0,4"/>
                         <TextBlock Text="〜" VerticalAlignment="Center" Margin="4,0,4,4"/>
-                        <DatePicker Width="115" SelectedDate="{Binding To}" Margin="0,0,0,4"/>
+                        <DatePicker AutomationProperties.Name="撮影日の終了" Width="115" SelectedDate="{Binding To}" Margin="0,0,0,4"/>
                         <TextBlock Text="検索" Style="{StaticResource FieldLabel}" Margin="12,0,6,4"/>
-                        <TextBox Width="160" Margin="0,0,0,4" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=300}"
+                        <TextBox AutomationProperties.Name="検索" Width="160" Margin="0,0,0,4" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged, Delay=300}"
                                  ToolTip="ファイル名・フォルダ・カメラ・レンズ・撮影地で絞り込む"/>
                         <CheckBox Content="重複も表示" IsChecked="{Binding IncludeDuplicates}" Margin="12,0,8,4"/>
                         <CheckBox Content="見つからないファイルも表示" IsChecked="{Binding IncludeMissing}" Margin="0,0,8,4"/>
@@ -586,7 +239,7 @@
                     <DockPanel DockPanel.Dock="Top" Margin="2,0,0,6">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <TextBlock Text="大きさ" Style="{StaticResource FieldLabel}" Margin="0,0,6,0"/>
-                            <Slider Width="100" Minimum="110" Maximum="320" Value="{Binding ThumbnailSize}" VerticalAlignment="Center"/>
+                            <Slider AutomationProperties.Name="サムネイルの大きさ" Width="100" Minimum="110" Maximum="320" Value="{Binding ThumbnailSize}" VerticalAlignment="Center"/>
                             <Button Content="CSV 保存" Style="{StaticResource SmallButton}" Margin="10,0,0,0" Command="{Binding ExportCsvCommand}"
                                     ToolTip="現在絞り込んでいる一覧を CSV で保存します"/>
                             <Button Content="再読み込み" Style="{StaticResource SmallButton}" Margin="6,0,0,0" Command="{Binding ReloadCommand}"
@@ -612,16 +265,16 @@
                             <GridSplitter.Template>
                                 <ControlTemplate TargetType="GridSplitter">
                                     <Border Background="{TemplateBinding Background}">
-                                        <Border x:Name="Grip" Width="2" CornerRadius="1" Background="#CBD5E1"
+                                        <Border x:Name="Grip" Width="2" CornerRadius="1" Background="{DynamicResource BorderBrush}"
                                                 HorizontalAlignment="Center" VerticalAlignment="Center" Height="40"/>
                                     </Border>
                                     <ControlTemplate.Triggers>
                                         <Trigger Property="IsMouseOver" Value="True">
-                                            <Setter TargetName="Grip" Property="Background" Value="#2563EB"/>
+                                            <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentBrush}"/>
                                             <Setter TargetName="Grip" Property="Height" Value="80"/>
                                         </Trigger>
                                         <Trigger Property="IsDragging" Value="True">
-                                            <Setter TargetName="Grip" Property="Background" Value="#2563EB"/>
+                                            <Setter TargetName="Grip" Property="Background" Value="{DynamicResource AccentBrush}"/>
                                             <Setter TargetName="Grip" Property="VerticalAlignment" Value="Stretch"/>
                                         </Trigger>
                                     </ControlTemplate.Triggers>
@@ -629,7 +282,7 @@
                             </GridSplitter.Template>
                         </GridSplitter>
 
-                        <ListBox x:Name="LibraryList" ItemsSource="{Binding Rows}" BorderBrush="{StaticResource BorderBrush}"
+                        <ListBox AutomationProperties.Name="写真の一覧" x:Name="LibraryList" ItemsSource="{Binding Rows}" BorderBrush="{DynamicResource BorderBrush}"
                                  HorizontalContentAlignment="Left" Focusable="True"
                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                                  VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -685,11 +338,11 @@
                                                             <Setter Property="Background" Value="Transparent"/>
                                                             <Style.Triggers>
                                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                                    <Setter Property="Background" Value="#F1F5F9"/>
+                                                                    <Setter Property="Background" Value="{DynamicResource CardHoverBrush}"/>
                                                                 </Trigger>
                                                                 <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                                    <Setter Property="BorderBrush" Value="#2563EB"/>
-                                                                    <Setter Property="Background" Value="#EFF6FF"/>
+                                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                                                                    <Setter Property="Background" Value="{DynamicResource CardSelectedBgBrush}"/>
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Exists}" Value="False">
                                                                     <Setter Property="Opacity" Value="0.45"/>
@@ -699,13 +352,13 @@
                                                     </Border.Style>
                                                     <StackPanel>
                                                         <Grid Height="{Binding DataContext.CardHeight, RelativeSource={RelativeSource AncestorType=ListBox}}"
-                                                              Background="#E2E8F0">
+                                                              Background="{DynamicResource BarTrackBrush}">
                                                             <TextBlock Text="{Binding KindLabel}" Style="{StaticResource Hint}"
                                                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                             <Image Source="{Binding Thumbnail}" Stretch="Uniform"/>
                                                             <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="4" CornerRadius="3"
                                                                     Padding="5,0" Background="#CC1E293B">
-                                                                <TextBlock Text="{Binding KindLabel}" Foreground="White" FontSize="10" FontWeight="Bold"/>
+                                                                <TextBlock Text="{Binding KindLabel}" Foreground="White" FontSize="11" FontWeight="Bold"/>
                                                                 <Border.Style>
                                                                     <Style TargetType="Border">
                                                                         <Style.Triggers>
@@ -739,7 +392,7 @@
                                    Visibility="{Binding HasPhotos, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
 
                         <!-- プレビューと撮影情報 -->
-                        <Border Grid.Column="2" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1"
+                        <Border Grid.Column="2" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1"
                                 CornerRadius="6" Padding="10">
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -763,9 +416,8 @@
                                                         <ColumnDefinition Width="84"/>
                                                         <ColumnDefinition Width="*"/>
                                                     </Grid.ColumnDefinitions>
-                                                    <TextBlock Text="{Binding Key}" Foreground="{StaticResource MutedBrush}"/>
-                                                    <TextBox Grid.Column="1" Text="{Binding Value, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
-                                                             Background="Transparent" Padding="0" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding Key}" Foreground="{DynamicResource MutedBrush}"/>
+                                                    <TextBox AutomationProperties.Name="{Binding Key}" Grid.Column="1" Text="{Binding Value, Mode=OneWay}" Style="{StaticResource SelectableText}"/>
                                                 </Grid>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
@@ -784,8 +436,455 @@
                 </DockPanel>
             </TabItem>
 
+            <!-- 整理・取り込み（設定 + 進捗 + 実行ログ / ファイル一覧 / 重複） -->
+            <TabItem x:Name="OrganizeTab">
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="FolderArrowRight24" Margin="0,0,6,0"/>
+                        <TextBlock Text="整理・取り込み"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <DockPanel>
+                <!-- ======================= 設定 ======================= -->
+                <Border DockPanel.Dock="Top" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Grid IsEnabled="{Binding IsIdle}">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+
+                            <!-- 入力 -->
+                            <TextBlock Grid.Row="0" Text="整理する写真" Style="{StaticResource FieldLabel}"/>
+                            <TextBox AutomationProperties.Name="整理するフォルダ" Grid.Row="0" Grid.Column="1" Margin="0,2" Tag="Input" AllowDrop="True"
+                                     Text="{Binding InputDirectory, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="写真が入っているフォルダ（サブフォルダも含めて探します）。フォルダをドラッグ＆ドロップしても指定できます。"/>
+                            <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal">
+                                <ui:Button Content="参照" Icon="{ui:SymbolIcon FolderOpen24}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BrowseInputCommand}"/>
+                                <Button Content="開く" Style="{StaticResource SmallButton}" Command="{Binding OpenInputCommand}"/>
+                            </StackPanel>
+
+                            <!-- 出力 -->
+                            <TextBlock Grid.Row="1" Text="保存先" Style="{StaticResource FieldLabel}"/>
+                            <TextBox AutomationProperties.Name="保存先フォルダ" Grid.Row="1" Grid.Column="1" Margin="0,2" Tag="Output" AllowDrop="True"
+                                     Text="{Binding OutputDirectory, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="整理したファイルを置くフォルダ（DRY_RUN では空でも構いません）"/>
+                            <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal">
+                                <ui:Button Content="参照" Icon="{ui:SymbolIcon FolderOpen24}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BrowseOutputCommand}"/>
+                                <Button Content="開く" Style="{StaticResource SmallButton}" Command="{Binding OpenOutputCommand}"/>
+                            </StackPanel>
+
+                            <!-- 重複の退避先 -->
+                            <TextBlock Grid.Row="2" Text="重複の退避先" Style="{StaticResource FieldLabel}"/>
+                            <TextBox AutomationProperties.Name="重複の退避先フォルダ" Grid.Row="2" Grid.Column="1" Margin="0,2" Tag="Trash" AllowDrop="True"
+                                     Text="{Binding TrashDirectory, UpdateSourceTrigger=LostFocus}"
+                                     ToolTip="中身がまったく同じファイルが見つかったとき、余分な方を移すフォルダ。空なら元の場所に残します。"/>
+                            <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal">
+                                <ui:Button Content="参照" Icon="{ui:SymbolIcon FolderOpen24}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BrowseTrashCommand}"/>
+                                <Button Content="開く" Style="{StaticResource SmallButton}" Visibility="Hidden"/>
+                            </StackPanel>
+
+                            <!-- フォルダ構成・ファイル名 -->
+                            <TextBlock Grid.Row="3" Text="フォルダ構成" Style="{StaticResource FieldLabel}"/>
+                            <Grid Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,2">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="3*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="2*"/>
+                                </Grid.ColumnDefinitions>
+                                <ComboBox AutomationProperties.Name="フォルダ構成" IsEditable="True" ItemsSource="{Binding FolderPresets}" FontFamily="Consolas, Yu Gothic UI"
+                                          Text="{Binding FolderTemplate, UpdateSourceTrigger=PropertyChanged}"
+                                          ToolTip="{}{yyyy}/{mm}/{dd}/{camera} のように / で区切ります。一覧から選ぶこともできます。"/>
+                                <TextBlock Grid.Column="1" Text="ファイル名" Style="{StaticResource FieldLabel}" Margin="14,0,8,0"/>
+                                <ComboBox AutomationProperties.Name="ファイル名" Grid.Column="2" IsEditable="True" ItemsSource="{Binding FileNamePresets}" FontFamily="Consolas, Yu Gothic UI"
+                                          Text="{Binding FileNameTemplate, UpdateSourceTrigger=PropertyChanged}"
+                                          ToolTip="空欄なら元のファイル名のまま。拡張子は自動で付きます。"/>
+                            </Grid>
+
+                            <!-- プレビュー -->
+                            <StackPanel Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,1,0,4">
+                                <TextBlock Text="{Binding TemplatePreview}" Style="{StaticResource Hint}" FontFamily="Consolas, Yu Gothic UI"
+                                           TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+                                <TextBlock Text="{Binding TemplateProblem}" Foreground="{DynamicResource DangerTextBrush}" FontSize="11"
+                                           Visibility="{Binding TemplateProblem, Converter={StaticResource BoolToVis}}"/>
+                            </StackPanel>
+
+                            <!-- モード・並列数・日付 -->
+                            <TextBlock Grid.Row="5" Text="モード" Style="{StaticResource FieldLabel}"/>
+                            <WrapPanel Grid.Row="5" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,2">
+                                <ComboBox AutomationProperties.Name="モード" Width="250" ItemsSource="{Binding OperationModes}" SelectedItem="{Binding OperationMode}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Converter={StaticResource ModeDisplay}}"/>
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBlock Text="同時処理数" Style="{StaticResource FieldLabel}" Margin="18,0,6,0"/>
+                                <Slider AutomationProperties.Name="同時処理数" Width="110" Minimum="1" Maximum="16" IsSnapToTickEnabled="True" TickFrequency="1"
+                                        VerticalAlignment="Center" Value="{Binding MaxParallelism}"
+                                        ToolTip="多いほど速くなりますが、HDD や NAS では 2〜4 程度がおすすめです"/>
+                                <TextBlock Text="{Binding MaxParallelism}" Width="24" Margin="6,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                            </WrapPanel>
+
+                            <!-- 日付・レーティングフィルタ -->
+                            <TextBlock Grid.Row="6" Text="絞り込み" Style="{StaticResource FieldLabel}"/>
+                            <WrapPanel Grid.Row="6" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,2">
+                                <DatePicker AutomationProperties.Name="撮影日の開始" Width="120" SelectedDate="{Binding FilterStartDate}" ToolTip="この日以降に撮影した写真だけを対象にする"/>
+                                <TextBlock Text="〜" VerticalAlignment="Center" Margin="4,0"/>
+                                <DatePicker AutomationProperties.Name="撮影日の終了" Width="120" SelectedDate="{Binding FilterEndDate}" ToolTip="この日までに撮影した写真だけを対象にする"/>
+                                <ComboBox AutomationProperties.Name="最低の評価" Width="120" Margin="10,0,0,0" ItemsSource="{Binding MinRatingOptions}"
+                                          DisplayMemberPath="Value" SelectedValuePath="Key" SelectedValue="{Binding MinRating}"
+                                          ToolTip="指定した★以上の写真だけを整理対象にします"/>
+                                <Button Content="解除" Style="{StaticResource SmallButton}" MinWidth="40" Command="{Binding ClearFilterCommand}"
+                                        Visibility="{Binding HasDateFilter, Converter={StaticResource BoolToVis}}"/>
+                                <TextBlock Text="（未指定ならすべての写真が対象）" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                            </WrapPanel>
+
+                            <!-- 詳細オプション -->
+                            <Expander x:Name="OptionsExpander" Grid.Row="7" Grid.ColumnSpan="3" Header="詳細オプション" Margin="0,6,0,0">
+                                <StackPanel Margin="4,6,0,0">
+                                    <WrapPanel>
+                                        <CheckBox Content="動画（mp4 / mov など）も整理する" IsChecked="{Binding IncludeVideos}"/>
+                                        <CheckBox Content="XMP サイドカーも一緒に動かす" IsChecked="{Binding IncludeSidecars}"
+                                                  ToolTip="Lightroom などが作る IMG_0001.xmp を写真と同じフォルダへコピー/移動します"/>
+                                        <CheckBox Content="コピー後に中身を検証する" IsChecked="{Binding VerifyCopies}"
+                                                  ToolTip="書き込んだファイルを読み直して、元と同じかを確認します（少し遅くなりますが安全です）"/>
+                                        <CheckBox Content="重複を探す" IsChecked="{Binding DetectDuplicates}"/>
+                                        <CheckBox Content="前回の読み取り結果を再利用（2回目以降が速くなる）" IsChecked="{Binding UseMetadataCache}"/>
+                                        <CheckBox Content="MOVE 後に空になった入力フォルダを削除" IsChecked="{Binding CleanEmptySourceFolders}"
+                                                  ToolTip="移動後に空になったサブフォルダを自動で片付けます（入力フォルダ自体は残ります）"/>
+                                    </WrapPanel>
+                                    <WrapPanel Margin="0,2,0,0">
+                                        <CheckBox Content="同じフォルダ内でその場直接移動（In-place MOVE）を許可する（同一ドライブなら一瞬）"
+                                                  IsChecked="{Binding AllowInPlaceMove}"
+                                                  ToolTip="入力フォルダと出力フォルダに同じフォルダを指定して MOVE できるようにします。同一ドライブ内ならファイル実体をコピーせず直接移動（rename）するため高速です（自己責任）"/>
+                                        <CheckBox Content="高速直接移動（自己責任・別ドライブ MOVE の検証とディスク同期を省略）"
+                                                  IsChecked="{Binding FastDirectMove}"
+                                                  ToolTip="別ドライブへの MOVE 時に SHA-256 再読込検証と fsync（ディスク強制同期）を省略し、サイズ一致のみで元ファイルを削除します。高速ですが、転送中の異常やストレージ障害時の安全性は低下します（自己責任）"/>
+                                    </WrapPanel>
+                                    <WrapPanel Margin="0,2,0,0">
+                                        <CheckBox Content="撮影日がないファイルは次のフォルダにまとめる:" IsChecked="{Binding UseNoDateFolder}" Margin="0,3,6,3"/>
+                                        <TextBox AutomationProperties.Name="撮影日がないファイルのフォルダ名" Width="120" Text="{Binding NoDateFolderName, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding UseNoDateFolder}"/>
+                                        <CheckBox Content="詳細ログ（調査用）" IsChecked="{Binding VerboseLog}" Margin="18,3,16,3"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Expander>
+                        </Grid>
+
+                        <!-- 操作ボタン -->
+                        <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Top">
+                            <ui:Button Command="{Binding StartCommand}" Appearance="Primary" Icon="{ui:SymbolIcon Play24}"
+                                       Content="{Binding StartButtonText}" ToolTip="F5" FontWeight="SemiBold"
+                                       HorizontalAlignment="Stretch" MinWidth="190" Padding="16,10" Margin="0,0,0,6"/>
+                            <ui:Button Content="停止" Command="{Binding StopCommand}" Icon="{ui:SymbolIcon Stop24}" ToolTip="Esc"
+                                       HorizontalAlignment="Stretch" Padding="16,8" Margin="0,0,0,6"/>
+                            <ui:Button Content="直前の実行を元に戻す" Command="{Binding UndoLastRunCommand}" Icon="{ui:SymbolIcon ArrowUndo24}"
+                                       ToolTip="直近の COPY / MOVE を取り消します（古い実行は「統計」タブの履歴から）"
+                                       HorizontalAlignment="Stretch" Padding="16,8" Margin="0,0,0,6"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ======================= exiftool が見つからないときの案内 ======================= -->
+                <Border DockPanel.Dock="Top" Background="{DynamicResource WarningBannerBgBrush}" BorderBrush="{DynamicResource WarningBannerBorderBrush}" BorderThickness="1" CornerRadius="8"
+                        Padding="14,10" Margin="0,0,0,8"
+                        Visibility="{Binding ShowExifToolWarning, Converter={StaticResource BoolToVis}}">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="exiftool.org を開く" Style="{StaticResource SmallButton}" Command="{Binding OpenExifToolSiteCommand}"/>
+                            <Button Content="Resources フォルダを開く" Style="{StaticResource SmallButton}" Command="{Binding OpenResourcesFolderCommand}"/>
+                            <Button Content="再確認" Style="{StaticResource SmallButton}" Command="{Binding CheckExifToolCommand}"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Warning24" Foreground="{DynamicResource WarningTextBrush}" Margin="0,0,6,0"/>
+                                <TextBlock Text="exiftool が見つかりません（JPEG / 標準 RAW は内蔵リーダーで対応）" FontWeight="Bold" Foreground="{DynamicResource WarningTextBrush}"/>
+                            </StackPanel>
+                            <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource WarningTextBrush}" Margin="0,2,0,0">
+                                HEIC・CR3・動画や GPS からの都市名変換（{city} 等）には exiftool（無料）が必要です。exiftool.org から Windows 版（64-bit の zip）をダウンロードし、
+                                中の exiftool(-k).exe と exiftool_files フォルダを Resources フォルダに入れて「再確認」を押してください。
+                            </TextBlock>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <!-- ======================= 進捗 ======================= -->
+                <Border DockPanel.Dock="Top" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1" CornerRadius="8" Padding="14,8" Margin="0,0,0,8">
+                    <StackPanel>
+                        <Grid>
+                            <TextBlock Text="{Binding ProgressMessage}" TextTrimming="CharacterEllipsis" Margin="0,0,340,0" FontWeight="SemiBold"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <TextBlock Text="{Binding ThroughputText}" Style="{StaticResource Hint}" Foreground="{DynamicResource AccentBrush}" FontWeight="SemiBold" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding EtaText}" Style="{StaticResource Hint}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding ElapsedText}" Style="{StaticResource Hint}" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding ProgressPercentText}" FontWeight="Bold" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Grid>
+                        <ProgressBar AutomationProperties.Name="進捗" Height="8" Margin="0,6,0,4" Foreground="{DynamicResource AccentBrush}"
+                                     IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
+                                     Maximum="{Binding ProgressTotal, Mode=OneWay}"
+                                     Value="{Binding ProgressValue, Mode=OneWay}"/>
+                        <TextBlock Text="{Binding CurrentFile}" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+
+                        <!-- 集計 -->
+                        <WrapPanel Margin="0,6,0,0">
+                            <TextBlock Text="見つかった" Style="{StaticResource SummaryLabel}"/>
+                            <TextBlock Text="{Binding SummaryScanned, StringFormat={}{0:N0}}" Style="{StaticResource SummaryValue}"/>
+                            <TextBlock Text="{Binding ProcessedLabel}" Style="{StaticResource SummaryLabel}"/>
+                            <TextBlock Text="{Binding SummaryProcessed, StringFormat={}{0:N0}}" Style="{StaticResource SummaryValue}" Foreground="{DynamicResource SuccessTextBrush}"/>
+                            <TextBlock Text="スキップ" Style="{StaticResource SummaryLabel}"/>
+                            <TextBlock Text="{Binding SummarySkipped, StringFormat={}{0:N0}}" Style="{StaticResource SummaryValue}" Foreground="{DynamicResource InfoTextBrush}"/>
+                            <TextBlock Text="重複" Style="{StaticResource SummaryLabel}"/>
+                            <TextBlock Text="{Binding SummaryDuplicates, StringFormat={}{0:N0}}" Style="{StaticResource SummaryValue}" Foreground="{DynamicResource DuplicateTextBrush}"/>
+                            <TextBlock Text="対象外" Style="{StaticResource SummaryLabel}"/>
+                            <TextBlock Text="{Binding SummaryFiltered, StringFormat={}{0:N0}}" Style="{StaticResource SummaryValue}" Foreground="{DynamicResource MutedBrush}"/>
+                            <TextBlock Text="エラー" Style="{StaticResource SummaryLabel}"/>
+                            <TextBlock Text="{Binding SummaryErrors, StringFormat={}{0:N0}}" Style="{StaticResource SummaryValue}" Foreground="{DynamicResource DangerTextBrush}"/>
+                            <TextBlock Text="{Binding LastRunText}" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
+                        </WrapPanel>
+                    </StackPanel>
+                </Border>
+
+                    <TabControl x:Name="OrganizeTabs" Padding="6">
+                        <!-- 実行ログ -->
+                        <TabItem x:Name="LogSubTab">
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="TextBulletListLtr24" Margin="0,0,6,0"/>
+                                    <TextBlock Text="実行ログ"/>
+                                </StackPanel>
+                            </TabItem.Header>
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6" LastChildFill="False">
+                                    <TextBlock Text="表示" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox AutomationProperties.Name="ログの種類" Width="130" ItemsSource="{Binding LogFilters}" DisplayMemberPath="Value" SelectedValuePath="Key"
+                                              SelectedValue="{Binding LogFilterLevel}"/>
+                                    <TextBlock Text="検索" Style="{StaticResource FieldLabel}" Margin="14,0,8,0"/>
+                                    <TextBox AutomationProperties.Name="ログを検索" Width="220" Text="{Binding LogSearch, UpdateSourceTrigger=PropertyChanged, Delay=250}"/>
+                                    <CheckBox Content="自動スクロール" IsChecked="{Binding AutoScroll}" Margin="14,0,0,0"/>
+                                    <Button DockPanel.Dock="Right" Content="クリア" Style="{StaticResource SmallButton}" Command="{Binding ClearLogCommand}"/>
+                                    <Button DockPanel.Dock="Right" Content="ログを保存 (Ctrl+S)" Style="{StaticResource SmallButton}" Command="{Binding SaveLogCommand}"/>
+                                </DockPanel>
+                                <ListBox AutomationProperties.Name="実行ログ" x:Name="LogListBox" ItemsSource="{Binding LogView}"
+                                         FontFamily="Cascadia Mono, Consolas, MS Gothic" FontSize="12"
+                                         BorderBrush="{DynamicResource BorderBrush}"
+                                         VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Padding" Value="4,0"/>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Time, StringFormat=HH:mm:ss}" Foreground="{DynamicResource MutedBrush}" Margin="0,0,8,0"/>
+                                                <TextBlock Text="{Binding LevelTag}" Width="44" Foreground="{Binding Level, Converter={StaticResource LogLevelToBrush}}"/>
+                                                <TextBlock Text="{Binding Message}" Foreground="{Binding Level, Converter={StaticResource LogLevelToBrush}}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </DockPanel>
+                        </TabItem>
+
+                        <!-- ファイル一覧 -->
+                        <TabItem x:Name="FilesSubTab">
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="DocumentBulletList24" Margin="0,0,6,0"/>
+                                    <TextBlock Text="ファイル一覧"/>
+                                </StackPanel>
+                            </TabItem.Header>
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6" LastChildFill="False">
+                                    <TextBlock Text="状態" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox AutomationProperties.Name="状態で絞り込み" Width="170" ItemsSource="{Binding AssetFilters}" SelectedItem="{Binding AssetFilter}"/>
+                                    <TextBlock Text="検索" Style="{StaticResource FieldLabel}" Margin="14,0,8,0"/>
+                                    <TextBox AutomationProperties.Name="ファイル一覧を検索" Width="240" Text="{Binding AssetSearch, UpdateSourceTrigger=PropertyChanged, Delay=300}"
+                                             ToolTip="ファイル名・フォルダ・カメラ・レンズ・メッセージで絞り込み"/>
+                                    <TextBlock Text="{Binding AssetCountText}" Style="{StaticResource Hint}" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                                    <Button DockPanel.Dock="Right" Content="CSV で保存 (Ctrl+E)" Style="{StaticResource SmallButton}" Command="{Binding ExportCsvCommand}"/>
+                                </DockPanel>
+                                <DataGrid AutomationProperties.Name="ファイル一覧" x:Name="AssetsGrid" ItemsSource="{Binding AssetsView}" AutoGenerateColumns="False" IsReadOnly="True"
+                                          HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource GridLineBrush}"
+                                          BorderBrush="{DynamicResource BorderBrush}" SelectionMode="Single"
+                                          EnableRowVirtualization="True" EnableColumnVirtualization="True"
+                                          VirtualizingPanel.VirtualizationMode="Recycling" CanUserAddRows="False">
+                                    <DataGrid.InputBindings>
+                                        <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenFileCommand}"
+                                                      CommandParameter="{Binding SelectedItem, ElementName=AssetsGrid}"/>
+                                    </DataGrid.InputBindings>
+                                    <DataGrid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="ファイルを開く" Command="{Binding OpenFileCommand}"
+                                                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                            <MenuItem Header="元の場所をエクスプローラーで表示" Command="{Binding ShowInExplorerCommand}"
+                                                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                            <MenuItem Header="出力先をエクスプローラーで表示" Command="{Binding ShowOutputInExplorerCommand}"
+                                                      CommandParameter="{Binding PlacementTarget.SelectedItem, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                        </ContextMenu>
+                                    </DataGrid.ContextMenu>
+                                    <DataGrid.RowStyle>
+                                        <Style TargetType="DataGridRow">
+                                            <Setter Property="Background" Value="{Binding Status, Converter={StaticResource StatusToBrush}}"/>
+                                            <Setter Property="ToolTip" Value="{Binding Message}"/>
+                                        </Style>
+                                    </DataGrid.RowStyle>
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="状態" Binding="{Binding StatusDisplay}" Width="150"/>
+                                        <DataGridTextColumn Header="ファイル名" Binding="{Binding FileName}" Width="170"/>
+                                        <DataGridTextColumn Header="撮影日時" Binding="{Binding ShotAtDisplay}" Width="150" SortMemberPath="ShotAt"/>
+                                        <DataGridTextColumn Header="カメラ" Binding="{Binding Camera}" Width="130"/>
+                                        <DataGridTextColumn Header="レンズ" Binding="{Binding Lens}" Width="130"/>
+                                        <DataGridTextColumn Header="サイズ" Binding="{Binding FileSizeText}" Width="75" SortMemberPath="FileSize"/>
+                                        <DataGridTextColumn Header="場所" Binding="{Binding Location}" Width="110"/>
+                                        <DataGridTextColumn Header="出力先" Binding="{Binding OutputPath}" Width="*"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                        </TabItem>
+
+                        <!-- 重複 -->
+                        <TabItem x:Name="DuplicatesSubTab">
+                            <TabItem.Header>
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Copy24" Margin="0,0,6,0"/>
+                                    <TextBlock Text="重複"/>
+                                    <Border Background="#EA580C" CornerRadius="8" Padding="6,0" Margin="2,0,4,0"
+                                            Visibility="{Binding DuplicateGroups.Count, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="{Binding DuplicateGroups.Count}" Foreground="White" FontSize="11"/>
+                                    </Border>
+                                </StackPanel>
+                            </TabItem.Header>
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6" LastChildFill="False">
+                                    <TextBlock Text="{Binding DuplicateSummary}" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                    <Button DockPanel.Dock="Right" Content="余分な重複をすべてごみ箱へ" Style="{StaticResource SmallButton}"
+                                            Command="{Binding RecycleAllDuplicatesCommand}"
+                                            ToolTip="各グループで「残す」以外のファイルを Windows のごみ箱へ送ります（ごみ箱から元に戻せます）"/>
+                                </DockPanel>
+                                <Grid>
+                                    <TextBlock Text="重複ファイルはありません（実行すると、中身がまったく同じファイルをここに表示します）"
+                                               Style="{StaticResource Hint}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                               Visibility="{Binding DuplicateGroups.Count, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
+                                    <ListBox AutomationProperties.Name="重複ファイル" ItemsSource="{Binding DuplicateGroups}" BorderThickness="0"
+                                             HorizontalContentAlignment="Stretch"
+                                             VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
+                                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                             Visibility="{Binding DuplicateGroups.Count, Converter={StaticResource BoolToVis}}">
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="Focusable" Value="False"/>
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="ListBoxItem">
+                                                            <ContentPresenter/>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate DataType="{x:Type vm:DuplicateGroupViewModel}">
+                                                <Border BorderBrush="{DynamicResource SubtleBorderBrush}" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,8">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                                                        <ItemsControl ItemsSource="{Binding Files}">
+                                                            <ItemsControl.ItemsPanel>
+                                                                <ItemsPanelTemplate>
+                                                                    <WrapPanel/>
+                                                                </ItemsPanelTemplate>
+                                                            </ItemsControl.ItemsPanel>
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate DataType="{x:Type vm:DuplicateFileViewModel}">
+                                                                    <Border Width="250" Margin="0,0,8,8" Padding="8" CornerRadius="6" BorderThickness="2">
+                                                                        <Border.Style>
+                                                                            <Style TargetType="Border">
+                                                                                <Setter Property="BorderBrush" Value="#F97316"/>
+                                                                                <Setter Property="Background" Value="#20F97316"/>
+                                                                                <Style.Triggers>
+                                                                                    <DataTrigger Binding="{Binding IsKept}" Value="True">
+                                                                                        <Setter Property="BorderBrush" Value="#22C55E"/>
+                                                                                        <Setter Property="Background" Value="#2022C55E"/>
+                                                                                    </DataTrigger>
+                                                                                    <DataTrigger Binding="{Binding IsRemoved}" Value="True">
+                                                                                        <Setter Property="Opacity" Value="0.45"/>
+                                                                                    </DataTrigger>
+                                                                                </Style.Triggers>
+                                                                            </Style>
+                                                                        </Border.Style>
+                                                                        <StackPanel>
+                                                                            <Grid Height="150" Background="{DynamicResource BarTrackBrush}">
+                                                                                <TextBlock Text="プレビューなし" Style="{StaticResource Hint}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                                <Image Source="{Binding Thumbnail}" Stretch="Uniform"/>
+                                                                                <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" CornerRadius="4" Padding="6,1">
+                                                                                    <Border.Style>
+                                                                                        <Style TargetType="Border">
+                                                                                            <Setter Property="Background" Value="#C2410C"/>
+                                                                                            <Style.Triggers>
+                                                                                                <DataTrigger Binding="{Binding IsKept}" Value="True">
+                                                                                                    <Setter Property="Background" Value="#15803D"/>
+                                                                                                </DataTrigger>
+                                                                                            </Style.Triggers>
+                                                                                        </Style>
+                                                                                    </Border.Style>
+                                                                                    <TextBlock Text="{Binding Badge}" Foreground="White" FontWeight="Bold" FontSize="11"/>
+                                                                                </Border>
+                                                                            </Grid>
+                                                                            <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
+                                                                            <TextBlock Text="{Binding Folder}" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Folder}"/>
+                                                                            <TextBlock Text="{Binding Details}" Style="{StaticResource Hint}"/>
+                                                                            <WrapPanel Margin="0,6,0,0">
+                                                                                <Button Content="場所を開く" Padding="6,1" Margin="0,0,4,2"
+                                                                                        Command="{Binding DataContext.ShowInExplorerCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                                                                <Button Content="開く" Padding="6,1" Margin="0,0,4,2"
+                                                                                        Command="{Binding DataContext.OpenFileCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                                                                <Button Content="これを残す" Padding="6,1" Margin="0,0,4,2"
+                                                                                        Visibility="{Binding CanSetKept, Converter={StaticResource BoolToVis}}"
+                                                                                        Command="{Binding DataContext.KeepDuplicateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                                                                <Button Content="ごみ箱へ" Padding="6,1" Margin="0,0,0,2"
+                                                                                        Visibility="{Binding CanRecycle, Converter={StaticResource BoolToVis}}"
+                                                                                        Command="{Binding DataContext.RecycleDuplicateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                                                            </WrapPanel>
+                                                                        </StackPanel>
+                                                                    </Border>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
+                            </DockPanel>
+                        </TabItem>
+                    </TabControl>
+                </DockPanel>
+            </TabItem>
+
             <!-- 統計 -->
-            <TabItem>
+            <TabItem x:Name="StatisticsTab">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon Symbol="DataBarVertical24" Margin="0,0,6,0"/>
@@ -921,9 +1020,9 @@
                             <Button DockPanel.Dock="Right" HorizontalAlignment="Right" Content="履歴を削除" Style="{StaticResource SmallButton}"
                                     Command="{Binding ClearHistoryCommand}"/>
                         </DockPanel>
-                        <DataGrid ItemsSource="{Binding Statistics.History}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="300"
-                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="#EEF2F7"
-                                  BorderBrush="{StaticResource BorderBrush}" Margin="4,0,4,8" CanUserAddRows="False">
+                        <DataGrid AutomationProperties.Name="実行履歴" ItemsSource="{Binding Statistics.History}" AutoGenerateColumns="False" IsReadOnly="True" MaxHeight="300"
+                                  HeadersVisibility="Column" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{DynamicResource GridLineBrush}"
+                                  BorderBrush="{DynamicResource BorderBrush}" Margin="4,0,4,8" CanUserAddRows="False">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="日時" Binding="{Binding RunAt}" Width="120"/>
                                 <DataGridTextColumn Header="モード" Binding="{Binding Mode}" Width="70"/>
@@ -951,124 +1050,123 @@
                 </ScrollViewer>
             </TabItem>
 
-            <!-- 重複 -->
-            <TabItem>
+            <!-- 設定 -->
+            <TabItem x:Name="SettingsTab">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
-                        <ui:SymbolIcon Symbol="Copy24" Margin="0,0,6,0"/>
-                        <TextBlock Text="重複"/>
-                        <Border Background="#EA580C" CornerRadius="8" Padding="6,0" Margin="2,0,4,0"
-                                Visibility="{Binding DuplicateGroups.Count, Converter={StaticResource BoolToVis}}">
-                            <TextBlock Text="{Binding DuplicateGroups.Count}" Foreground="White" FontSize="11"/>
-                        </Border>
+                        <ui:SymbolIcon Symbol="Settings24" Margin="0,0,6,0"/>
+                        <TextBlock Text="設定"/>
                     </StackPanel>
                 </TabItem.Header>
-                <DockPanel>
-                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6" LastChildFill="False">
-                        <TextBlock Text="{Binding DuplicateSummary}" VerticalAlignment="Center" FontWeight="SemiBold"/>
-                        <Button DockPanel.Dock="Right" Content="余分な重複をすべてごみ箱へ" Style="{StaticResource SmallButton}"
-                                Command="{Binding RecycleAllDuplicatesCommand}"
-                                ToolTip="各グループで「残す」以外のファイルを Windows のごみ箱へ送ります（ごみ箱から元に戻せます）"/>
-                    </DockPanel>
-                    <Grid>
-                        <TextBlock Text="重複ファイルはありません（実行すると、中身がまったく同じファイルをここに表示します）"
-                                   Style="{StaticResource Hint}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   Visibility="{Binding DuplicateGroups.Count, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}"/>
-                        <ListBox ItemsSource="{Binding DuplicateGroups}" BorderThickness="0"
-                                 HorizontalContentAlignment="Stretch"
-                                 VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 Visibility="{Binding DuplicateGroups.Count, Converter={StaticResource BoolToVis}}">
-                            <ListBox.ItemContainerStyle>
-                                <Style TargetType="ListBoxItem">
-                                    <Setter Property="Focusable" Value="False"/>
-                                    <Setter Property="Template">
-                                        <Setter.Value>
-                                            <ControlTemplate TargetType="ListBoxItem">
-                                                <ContentPresenter/>
-                                            </ControlTemplate>
-                                        </Setter.Value>
-                                    </Setter>
-                                </Style>
-                            </ListBox.ItemContainerStyle>
-                            <ListBox.ItemTemplate>
-                                <DataTemplate DataType="{x:Type vm:DuplicateGroupViewModel}">
-                                    <Border BorderBrush="#E2E8F0" BorderThickness="1" CornerRadius="8" Padding="10,8" Margin="0,0,0,8">
-                                        <StackPanel>
-                                            <TextBlock Text="{Binding Summary}" FontWeight="SemiBold" Margin="0,0,0,6"/>
-                                            <ItemsControl ItemsSource="{Binding Files}">
-                                                <ItemsControl.ItemsPanel>
-                                                    <ItemsPanelTemplate>
-                                                        <WrapPanel/>
-                                                    </ItemsPanelTemplate>
-                                                </ItemsControl.ItemsPanel>
-                                                <ItemsControl.ItemTemplate>
-                                                    <DataTemplate DataType="{x:Type vm:DuplicateFileViewModel}">
-                                                        <Border Width="250" Margin="0,0,8,8" Padding="8" CornerRadius="6" BorderThickness="2">
-                                                            <Border.Style>
-                                                                <Style TargetType="Border">
-                                                                    <Setter Property="BorderBrush" Value="#FDBA74"/>
-                                                                    <Setter Property="Background" Value="#FFF7ED"/>
-                                                                    <Style.Triggers>
-                                                                        <DataTrigger Binding="{Binding IsKept}" Value="True">
-                                                                            <Setter Property="BorderBrush" Value="#86EFAC"/>
-                                                                            <Setter Property="Background" Value="#F0FDF4"/>
-                                                                        </DataTrigger>
-                                                                        <DataTrigger Binding="{Binding IsRemoved}" Value="True">
-                                                                            <Setter Property="Opacity" Value="0.45"/>
-                                                                        </DataTrigger>
-                                                                    </Style.Triggers>
-                                                                </Style>
-                                                            </Border.Style>
-                                                            <StackPanel>
-                                                                <Grid Height="150" Background="#E2E8F0">
-                                                                    <TextBlock Text="プレビューなし" Style="{StaticResource Hint}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                                    <Image Source="{Binding Thumbnail}" Stretch="Uniform"/>
-                                                                    <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="6" CornerRadius="4" Padding="6,1">
-                                                                        <Border.Style>
-                                                                            <Style TargetType="Border">
-                                                                                <Setter Property="Background" Value="#C2410C"/>
-                                                                                <Style.Triggers>
-                                                                                    <DataTrigger Binding="{Binding IsKept}" Value="True">
-                                                                                        <Setter Property="Background" Value="#15803D"/>
-                                                                                    </DataTrigger>
-                                                                                </Style.Triggers>
-                                                                            </Style>
-                                                                        </Border.Style>
-                                                                        <TextBlock Text="{Binding Badge}" Foreground="White" FontWeight="Bold" FontSize="11"/>
-                                                                    </Border>
-                                                                </Grid>
-                                                                <TextBlock Text="{Binding FileName}" FontWeight="SemiBold" Margin="0,6,0,0" TextTrimming="CharacterEllipsis"/>
-                                                                <TextBlock Text="{Binding Folder}" Style="{StaticResource Hint}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" ToolTip="{Binding Folder}"/>
-                                                                <TextBlock Text="{Binding Details}" Style="{StaticResource Hint}"/>
-                                                                <WrapPanel Margin="0,6,0,0">
-                                                                    <Button Content="場所を開く" Padding="6,1" Margin="0,0,4,2"
-                                                                            Command="{Binding DataContext.ShowInExplorerCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
-                                                                    <Button Content="開く" Padding="6,1" Margin="0,0,4,2"
-                                                                            Command="{Binding DataContext.OpenFileCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
-                                                                    <Button Content="これを残す" Padding="6,1" Margin="0,0,4,2"
-                                                                            Visibility="{Binding CanSetKept, Converter={StaticResource BoolToVis}}"
-                                                                            Command="{Binding DataContext.KeepDuplicateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
-                                                                    <Button Content="ごみ箱へ" Padding="6,1" Margin="0,0,0,2"
-                                                                            Visibility="{Binding CanRecycle, Converter={StaticResource BoolToVis}}"
-                                                                            Command="{Binding DataContext.RecycleDuplicateCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
-                                                                </WrapPanel>
-                                                            </StackPanel>
-                                                        </Border>
-                                                    </DataTemplate>
-                                                </ItemsControl.ItemTemplate>
-                                            </ItemsControl>
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ListBox.ItemTemplate>
-                        </ListBox>
-                    </Grid>
-                </DockPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="8" MaxWidth="980" HorizontalAlignment="Left" IsEnabled="{Binding IsIdle}">
+                        <TextBlock Text="変更は自動的に保存されます。" Style="{StaticResource Hint}" Margin="0,0,0,8"/>
+                        <Border Style="{StaticResource ChartCard}" Margin="0,0,0,10" Padding="14,10">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeader}" Text="外観・データ" Margin="0,0,0,6"/>
+                                <WrapPanel>
+                                    <TextBlock Text="配色" Style="{StaticResource FieldLabel}"/>
+                                    <ComboBox Width="220" ItemsSource="{Binding ThemeOptions}" DisplayMemberPath="Value" SelectedValuePath="Key"
+                                              SelectedValue="{Binding Theme}" AutomationProperties.Name="配色"/>
+                                </WrapPanel>
+                                <WrapPanel Margin="0,8,0,0">
+                                    <Button Content="カメラ名・レンズ名の置き換え設定を開く" Style="{StaticResource LinkButton}" Command="{Binding OpenMappingsCommand}" Margin="0,0,18,0"/>
+                                    <Button Content="設定・データの保存フォルダを開く" Style="{StaticResource LinkButton}" Command="{Binding OpenDataFolderCommand}"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource ChartCard}" Margin="0,0,0,10" Padding="14,10">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeader}" Text="確認ダイアログ" Margin="0,0,0,6"/>
+                                <CheckBox Content="COPY（コピー）の前に確認する" IsChecked="{Binding ConfirmBeforeCopy}" Margin="0,2"/>
+                                <CheckBox Content="MOVE（元ファイルの移動）・重複をごみ箱へ送る前に確認する" IsChecked="{Binding ConfirmBeforeDestructiveOperation}" Margin="0,2"/>
+                                <CheckBox Content="処理中にアプリを終了しようとしたときに確認する" IsChecked="{Binding ConfirmOnExitWhileRunning}" Margin="0,2"/>
+                                <TextBlock Style="{StaticResource Hint}" Margin="22,0,0,0"
+                                           Text="次の操作は、この設定に関係なく必ず確認します：高速直接移動、設定に注意点がある実行、元に戻す、履歴の削除。"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource ChartCard}" Margin="0,0,0,10" Padding="14,10">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeader}" Text="カメラ・カードの取り込み" Margin="0,0,0,6"/>
+                                <WrapPanel Margin="0,2,0,0">
+                                    <CheckBox Content="カメラ・SD カードをつないだら知らせる" IsChecked="{Binding CameraDetectEnabled}"
+                                              ToolTip="DCIM フォルダのある SD カード・USB メモリや、USB で直接つないだカメラ・スマートフォンを見つけたらお知らせします"/>
+                                    <CheckBox Content="確認せずに自動で取り込む" IsChecked="{Binding CameraAutoImport}" IsEnabled="{Binding CameraDetectEnabled}"
+                                              ToolTip="つないだらすぐ、いまの保存先・フォルダ構成で新しい写真を COPY します（取り込み済みの写真は飛ばします）"/>
+                                    <CheckBox Content="取り込み後、検証できた写真をカードから削除" IsChecked="{Binding CameraDeleteAfterImport}"
+                                              ToolTip="保存先のファイルと SHA-256 で一致を確認できた写真だけをカードから削除します。対象外のファイル（動画など）や確認できなかった写真は残します"/>
+                                    <Button Content="カメラを探す" Style="{StaticResource SmallButton}" Margin="0,0,16,0" Command="{Binding FindCamerasCommand}"/>
+                                </WrapPanel>
+                                <Grid Margin="0,2,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox Content="取り込んだ写真を作業用フォルダにもコピー（RAW 現像用）:" IsChecked="{Binding WorkingCopyEnabled}" Margin="0,3,6,3"
+                                              ToolTip="最新の取り込みを内蔵 SSD などにも置いておきます。上限を超えたら古い取り込みのフォルダから順に削除します（自分で置いたフォルダには触りません）"/>
+                                    <TextBox AutomationProperties.Name="作業用フォルダ" Grid.Column="1" Tag="WorkingCopy" Text="{Binding WorkingCopyDirectory, UpdateSourceTrigger=LostFocus}" IsEnabled="{Binding WorkingCopyEnabled}"
+                                             ToolTip="例: C:\Users\you\Pictures\RAW作業用（ライブラリの外のフォルダ）"/>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" IsEnabled="{Binding WorkingCopyEnabled}">
+                                        <ui:Button Content="参照" Icon="{ui:SymbolIcon FolderOpen24}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BrowseWorkingCopyCommand}"/>
+                                        <Button Content="開く" Style="{StaticResource SmallButton}" Command="{Binding OpenWorkingCopyCommand}"/>
+                                        <TextBlock Text="上限" VerticalAlignment="Center" Margin="12,0,6,0"/>
+                                        <TextBox AutomationProperties.Name="作業用フォルダの上限 (GB)" Width="70" Text="{Binding WorkingCopyLimitGB, UpdateSourceTrigger=LostFocus}" TextAlignment="Right"
+                                                 ToolTip="作業用フォルダ全体の上限。超えたら古い取り込みから順に削除します。1 回の取り込みだけで超えるときは確認します"/>
+                                        <TextBlock Text="GB" VerticalAlignment="Center" Margin="6,0,0,0"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Text="{Binding WorkingCopyUsageText}" Style="{StaticResource Hint}" Margin="24,0,0,4"
+                                           Visibility="{Binding WorkingCopyEnabled, Converter={StaticResource BoolToVis}}"/>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource ChartCard}" Margin="0,0,0,10" Padding="14,10">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeader}" Text="常駐と自動起動" Margin="0,0,0,6"/>
+                                <WrapPanel Margin="0,2,0,0">
+                                    <CheckBox Content="閉じるボタンでタスクトレイに常駐する" IsChecked="{Binding MinimizeToTray}"
+                                              ToolTip="ウィンドウを閉じても終了せず、タスクトレイでカメラの接続を待ちます。終了はトレイのアイコンを右クリック →「終了」"/>
+                                    <CheckBox Content="Windows の起動時にタスクトレイで起動する" IsChecked="{Binding StartWithWindows}"/>
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource ChartCard}" Margin="0,0,0,10" Padding="14,10">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource SectionHeader}" Text="exiftool" Margin="0,0,0,6"/>
+                                <Grid Margin="0,6,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="exiftool の場所" Style="{StaticResource FieldLabel}"/>
+                                    <TextBox AutomationProperties.Name="exiftool の場所" Grid.Column="1" Text="{Binding ExifToolPath, UpdateSourceTrigger=LostFocus}"
+                                             ToolTip="空欄なら Resources フォルダ → PATH の順に自動で探します"/>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                                        <ui:Button Content="参照" Icon="{ui:SymbolIcon FolderOpen24}" Padding="10,5" Margin="6,0,0,0" Command="{Binding BrowseExifToolCommand}"/>
+                                        <Button Content="再確認" Style="{StaticResource SmallButton}" Command="{Binding CheckExifToolCommand}"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock Margin="0,3,0,0" FontSize="11" TextWrapping="Wrap" Text="{Binding ExifToolStatus}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="{DynamicResource WarningTextBrush}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsExifToolOk}" Value="True">
+                                                    <Setter Property="Foreground" Value="{DynamicResource SuccessTextBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
 
             <!-- ヘルプ -->
-            <TabItem>
+            <TabItem x:Name="HelpTab">
                 <TabItem.Header>
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon Symbol="QuestionCircle24" Margin="0,0,6,0"/>
@@ -1079,9 +1177,9 @@
                     <StackPanel Margin="8" MaxWidth="980" HorizontalAlignment="Left">
                         <TextBlock Style="{StaticResource SectionHeader}" Text="使い方" Margin="0,0,0,6" FontSize="15"/>
                         <TextBlock TextWrapping="Wrap" LineHeight="22">
-                            1. 「整理する写真」に写真が入っているフォルダを指定します（ドラッグ＆ドロップでも OK）。<LineBreak/>
+                            1. 「整理・取り込み」タブの「整理する写真」に写真が入っているフォルダを指定します（ドラッグ＆ドロップでも OK）。<LineBreak/>
                             2. 「保存先」に整理後のフォルダを指定し、「フォルダ構成」を選びます。下に完成イメージが表示されます。<LineBreak/>
-                            3. まずは <Bold>DRY_RUN</Bold> で実行し、「ファイル一覧」タブで行き先を確認します（ファイルは一切変更しません）。<LineBreak/>
+                            3. まずは <Bold>DRY_RUN</Bold> で実行し、「整理・取り込み」の「ファイル一覧」で行き先を確認します（ファイルは一切変更しません）。<LineBreak/>
                             4. 問題なければ <Bold>COPY</Bold>（元を残す）か <Bold>MOVE</Bold>（移動する）で本番を実行します。<LineBreak/>
                             5. 間違えたときは「直前の実行を元に戻す」か、「統計」タブの履歴から取り消せます。
                         </TextBlock>
@@ -1100,7 +1198,7 @@
                                                 Command="{Binding DataContext.InsertVariableCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                 CommandParameter="{Binding}"/>
                                         <TextBlock Grid.Column="1" Text="{Binding Description}"/>
-                                        <TextBlock Grid.Column="2" Text="{Binding Example, StringFormat=例: {0}}" Foreground="{StaticResource MutedBrush}"/>
+                                        <TextBlock Grid.Column="2" Text="{Binding Example, StringFormat=例: {0}}" Foreground="{DynamicResource MutedBrush}"/>
                                     </Grid>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
@@ -1121,19 +1219,19 @@
                             ・「取り込む」を押すと、いまの保存先・フォルダ構成・重複検出の設定で COPY します。カードの写真はそのまま残ります。<LineBreak/>
                             ・一度取り込んだ写真は、次につないだときには飛ばします（「元に戻す」をするともう一度取り込めます）。<LineBreak/>
                             ・「検証できた写真をカードから削除」を有効にすると、保存先と SHA-256 で一致を確認できた写真だけをカードから削除します。<LineBreak/>
-                            ・閉じるボタンでタスクトレイに常駐し、ウィンドウを閉じていてもつないだときに通知します（詳細オプションで切り替え）。
+                            ・閉じるボタンでタスクトレイに常駐し、ウィンドウを閉じていてもつないだときに通知します（「設定」タブで切り替え）。
                         </TextBlock>
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="カメラ名・レンズ名の置き換え"/>
                         <TextBlock TextWrapping="Wrap">
                             フォルダ名に使うカメラ名やレンズ名は、mappings.json で好きな名前に置き換えられます。
-                            「詳細オプション」→「カメラ名・レンズ名の置き換え設定を開く」で編集し、保存すると次の実行から反映されます。
+                            「設定」タブの「カメラ名・レンズ名の置き換え設定を開く」で編集し、保存すると次の実行から反映されます。
                         </TextBlock>
-                        <TextBox IsReadOnly="True" FontFamily="Consolas" Margin="0,6,0,0" Padding="8" Background="#F8FAFC" TextWrapping="Wrap"
+                        <TextBox AutomationProperties.Name="置き換え設定の例" IsReadOnly="True" FontFamily="Consolas" Margin="0,6,0,0" Padding="8" Background="{DynamicResource PanelBrush}" TextWrapping="Wrap"
                                  Text="{}{&#x0a;  &quot;Camera&quot;: { &quot;RICOH GR IIIx&quot;: &quot;GR3x&quot;, &quot;ILCE-7M4&quot;: &quot;α7IV&quot; },&#x0a;  &quot;Lens&quot;:   { &quot;FE 24-70mm F2.8 GM II&quot;: &quot;2470GM2&quot; }&#x0a;}"/>
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="キーボード"/>
-                        <TextBlock Text="F5: 実行    Esc: 停止    Ctrl+S: ログを保存    Ctrl+E: CSV で保存"/>
+                        <TextBlock Text="F5: 実行（ライブラリでは再読み込み）    Esc: 停止    Ctrl+S: ログを保存    Ctrl+E: 表示中の一覧を CSV で保存"/>
 
                         <TextBlock Style="{StaticResource SectionHeader}" Text="設定・データの保存場所"/>
                         <Button Content="{Binding DataDirectory}" Style="{StaticResource LinkButton}" HorizontalAlignment="Left"

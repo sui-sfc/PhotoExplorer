@@ -27,6 +27,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         LibraryList.SizeChanged += (_, e) => _vm.Library.SetAvailableWidth(e.NewSize.Width - SystemParameters.VerticalScrollBarWidth - 8);
         LibraryList.PreviewMouseDown += (_, _) => LibraryList.Focus();
         LibraryList.PreviewKeyDown += OnLibraryKeyDown;
+        PreviewKeyDown += OnWindowPreviewKeyDown;
         MainTabs.SelectionChanged += (_, e) =>
         {
             if (e.OriginalSource == MainTabs && MainTabs.SelectedItem == LibraryTab) _ = _vm.Library.EnsureLoadedAsync();
@@ -38,6 +39,25 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
 
         AddHandler(PreviewDragOverEvent, new DragEventHandler(OnPreviewDragOver), handledEventsToo: true);
         AddHandler(PreviewDropEvent, new DragEventHandler(OnPreviewDrop), handledEventsToo: true);
+    }
+
+    /// <summary>F5・Ctrl+S・Ctrl+E は開いているタブに応じて動作を変える</summary>
+    private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        bool library = MainTabs.SelectedItem == LibraryTab, organize = MainTabs.SelectedItem == OrganizeTab;
+        System.Windows.Input.ICommand? command = (System.Windows.Input.Keyboard.Modifiers, e.Key) switch
+        {
+            (System.Windows.Input.ModifierKeys.None, System.Windows.Input.Key.F5) when library     => _vm.Library.ReloadCommand,
+            (System.Windows.Input.ModifierKeys.None, System.Windows.Input.Key.F5) when organize    => _vm.StartCommand,
+            (System.Windows.Input.ModifierKeys.Control, System.Windows.Input.Key.S) when organize  => _vm.SaveLogCommand,
+            (System.Windows.Input.ModifierKeys.Control, System.Windows.Input.Key.E) when library   => _vm.Library.ExportCsvCommand,
+            (System.Windows.Input.ModifierKeys.Control, System.Windows.Input.Key.E) when organize  => _vm.ExportCsvCommand,
+            _ => null,
+        };
+        if (command == null) return;
+        FocusedInput.Commit();
+        if (command.CanExecute(null)) command.Execute(null);
+        e.Handled = true;
     }
 
     private void OnLibraryKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
@@ -222,7 +242,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         }
 
         if (p.WindowMaximized) WindowState = WindowState.Maximized;
-        if (p.SelectedTab >= 0 && p.SelectedTab < MainTabs.Items.Count) MainTabs.SelectedIndex = p.SelectedTab;
+        if (p.MainTab >= 0 && p.MainTab < MainTabs.Items.Count) MainTabs.SelectedIndex = p.MainTab;
         if (p.LibraryPreviewWidth >= LibraryPreviewColumn.MinWidth)
             LibraryPreviewColumn.Width = new GridLength(Math.Min(p.LibraryPreviewWidth, 1200));
         LibrarySplitter.MouseDoubleClick += (_, _) => LibraryPreviewColumn.Width = new GridLength(DefaultLibraryPreviewWidth);
@@ -248,7 +268,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             return;
         }
 
-        if (_vm.IsRunning && !Dialogs.Confirm("処理中です。中断して終了しますか？\n（ここまでの操作は次回起動後も元に戻せます）", "終了の確認", warning: true))
+        if (_vm.IsRunning && _vm.ConfirmOnExitWhileRunning && !Dialogs.Confirm("処理中です。中断して終了しますか？\n（ここまでの操作は次回起動後も元に戻せます）", "終了の確認", warning: true))
         {
             e.Cancel = true;
             return;
@@ -269,7 +289,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         p.WindowWidth = bounds.Width;
         p.WindowHeight = bounds.Height;
         p.WindowMaximized = WindowState == WindowState.Maximized;
-        p.SelectedTab = MainTabs.SelectedIndex;
+        p.MainTab = MainTabs.SelectedIndex;
         if (LibraryPreviewColumn.ActualWidth > 0) p.LibraryPreviewWidth = LibraryPreviewColumn.ActualWidth;
         _vm.SavePreferences();
     }
