@@ -13,7 +13,7 @@
     <AssemblyName>PhotoExplorer</AssemblyName>
     <RootNamespace>PhotoExplorer</RootNamespace>
     <LangVersion>latest</LangVersion>
-    <Version>2.4.0</Version>
+    <Version>2.5.0</Version>
     <Product>PhotoExplorer</Product>
     <Description>EXIF をもとに写真を整理するツール</Description>
     <Authors>sui-sfc</Authors>
@@ -45,7 +45,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="Explorer.Common" />
+    <Using Include="Explorer.Common.Wpf" />
     <ProjectReference Include="..\PhotoExplorer.Core\PhotoExplorer.Core.csproj" />
+    <ProjectReference Include="..\Common\Explorer.Common.Wpf\Explorer.Common.Wpf.csproj" />
   </ItemGroup>
 
   <ItemGroup>

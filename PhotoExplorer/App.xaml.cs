@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using PhotoExplorer.Application;
+using PhotoExplorer.Domain.Entities;
 using PhotoExplorer.Domain.Services;
 using PhotoExplorer.Infrastructure;
 using PhotoExplorer.Presentation.Services;
@@ -173,7 +174,7 @@ public partial class App : WpfApplication
         services.AddSingleton(_ => new MappingConfigProvider(MappingConfig.DefaultPath));
         services.AddSingleton<INormalizer>(sp => new Normalizer(sp.GetRequiredService<MappingConfigProvider>()));
         services.AddSingleton<IPathResolver, PathResolver>();
-        services.AddSingleton<IDuplicateDetector, DuplicateDetector>();
+        services.AddSingleton<IDuplicateDetector<ImageAsset>, DuplicateDetector>();
         services.AddSingleton<IFileScanner, FileScanner>();
         services.AddSingleton<IMetadataExtractor>(_ => new ExifToolMetadataExtractor());
         services.AddSingleton<IFileOperator, FileOperator>();

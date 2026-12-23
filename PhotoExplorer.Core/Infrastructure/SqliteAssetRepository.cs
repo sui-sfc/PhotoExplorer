@@ -2,7 +2,7 @@ using Microsoft.Data.Sqlite;
 using PhotoExplorer.Domain.Entities;
 using PhotoExplorer.Domain.Enums;
 using PhotoExplorer.Domain.ValueObjects;
-using static PhotoExplorer.Infrastructure.SqliteDb;
+using static Explorer.Common.SqliteDb;
 
 namespace PhotoExplorer.Infrastructure;
 

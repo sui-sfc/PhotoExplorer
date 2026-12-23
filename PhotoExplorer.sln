@@ -9,6 +9,12 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhotoExplorer.Core", "Photo
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhotoExplorer.Tests", "PhotoExplorer.Tests\PhotoExplorer.Tests.csproj", "{4C33634D-5491-47AE-98CB-942A93F26C1F}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Common", "Common", "{881589EE-639B-0A35-DBCE-5D94E4FC90C0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Explorer.Common", "Common\Explorer.Common\Explorer.Common.csproj", "{5363015D-5A8F-4BEA-BC21-7A683B71DD5C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Explorer.Common.Wpf", "Common\Explorer.Common.Wpf\Explorer.Common.Wpf.csproj", "{D5949851-EAC4-477B-9360-DACE6224B04D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -27,5 +33,20 @@ Global
 		{4C33634D-5491-47AE-98CB-942A93F26C1F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{4C33634D-5491-47AE-98CB-942A93F26C1F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{4C33634D-5491-47AE-98CB-942A93F26C1F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5363015D-5A8F-4BEA-BC21-7A683B71DD5C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5363015D-5A8F-4BEA-BC21-7A683B71DD5C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5363015D-5A8F-4BEA-BC21-7A683B71DD5C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5363015D-5A8F-4BEA-BC21-7A683B71DD5C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D5949851-EAC4-477B-9360-DACE6224B04D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D5949851-EAC4-477B-9360-DACE6224B04D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D5949851-EAC4-477B-9360-DACE6224B04D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D5949851-EAC4-477B-9360-DACE6224B04D}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{5363015D-5A8F-4BEA-BC21-7A683B71DD5C} = {881589EE-639B-0A35-DBCE-5D94E4FC90C0}
+		{D5949851-EAC4-477B-9360-DACE6224B04D} = {881589EE-639B-0A35-DBCE-5D94E4FC90C0}
 	EndGlobalSection
 EndGlobal

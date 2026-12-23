@@ -13,12 +13,12 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <InternalsVisibleTo Include="PhotoExplorer.Tests" />
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="PhotoExplorer.Tests" />
+    <Using Include="Explorer.Common" />
+    <ProjectReference Include="..\Common\Explorer.Common\Explorer.Common.csproj" />
   </ItemGroup>
 
 </Project>

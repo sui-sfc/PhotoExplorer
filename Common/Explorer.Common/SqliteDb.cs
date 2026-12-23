@@ -1,9 +1,10 @@
 using System.Globalization;
 using Microsoft.Data.Sqlite;
 
-namespace PhotoExplorer.Infrastructure;
+namespace Explorer.Common;
 
-internal static class SqliteDb
+/// <summary>SQLite の接続・スキーマ追加・値の読み書きの共通処理</summary>
+public static class SqliteDb
 {
     public static SqliteConnection Open(string databasePath)
     {
@@ -67,6 +68,12 @@ internal static class SqliteDb
     }
 
     public static DateTime? Date(SqliteDataReader r, string col) => ParseDate(Str(r, col));
+
+    // 列位置で読むオーバーロード（大量行の読み込みで GetOrdinal を繰り返さないため）
+    public static string? Str(SqliteDataReader r, int ord) => r.IsDBNull(ord) ? null : r.GetString(ord);
+    public static int? Int(SqliteDataReader r, int ord) => r.IsDBNull(ord) ? null : r.GetInt32(ord);
+    public static double? Real(SqliteDataReader r, int ord) => r.IsDBNull(ord) ? null : r.GetDouble(ord);
+    public static DateTime? Date(SqliteDataReader r, int ord) => ParseDate(Str(r, ord));
 
     public static DateTime? ParseDate(string? s) =>
         DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var d) ? d : null;

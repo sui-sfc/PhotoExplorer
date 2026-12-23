@@ -2,17 +2,18 @@ using System.Buffers;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 
-namespace PhotoExplorer.Infrastructure;
+namespace Explorer.Common;
 
 public enum FileOpOutcome
 {
-    /// <summary>コピー・移動した</summary>
+    /// <summary>コピー・移動・新規作成を行った</summary>
     Done,
     /// <summary>出力先に同一内容のファイルがあったので何もしなかった</summary>
     AlreadyExists,
 }
 
-public sealed record FileOpResult(string Path, FileOpOutcome Outcome, string? Hash);
+/// <param name="BackupPath">置換（ReplaceAsync）で既存ファイルを退避した先。それ以外の操作では null。</param>
+public sealed record FileOpResult(string Path, FileOpOutcome Outcome, string? Hash, string? BackupPath = null);
 
 public interface IFileOperator
 {
@@ -28,27 +29,216 @@ public interface IFileOperator
     /// <summary>退避フォルダへ移動する（論理削除）</summary>
     Task<FileOpResult> MoveToTrashAsync(string sourcePath, string trashDirectory,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// メモリ上のデータ（抽出した cover.jpg / 書き出した .lrc 等）を上書きせずに書き出す。
+    /// skipIfDestinationExists = true の場合、出力先に同名ファイルが既に存在すれば（中身が違っても）何もしない。
+    /// </summary>
+    Task<FileOpResult> WriteNewFileAsync(byte[] content, string destPath, bool verify,
+        bool skipIfDestinationExists = true, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// タグ同期など明示的な置換用途向け。一時ファイルへ書き出し・ディスク同期・検証・タイムスタンプ複製を行ったうえで、
+    /// 既存ファイルを backupPath（同一ボリューム上の退避先。同名があれば連番）へ移動してから差し替える。
+    /// 既存ファイルは削除しない。途中で失敗しても既存ファイルは元の場所に残る。
+    /// 戻り値の BackupPath に退避先（既存ファイルが無かった場合は null）が入る。
+    /// </summary>
+    Task<FileOpResult> ReplaceAsync(string sourcePath, string existingDestPath, string backupPath, bool verify,
+        CancellationToken cancellationToken = default);
 }
 
 /// <summary>上書きしないファイル操作の実装</summary>
 public sealed class FileOperator : IFileOperator
 {
     private const int BufferSize = 1 << 20; // 1 MB
+    /// <summary>「本体のファイル名 + 拡張子」の名前になりうる付属ファイル（写真の XMP・曲の歌詞）</summary>
+    private static readonly HashSet<string> SidecarExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".xmp", ".lrc", ".txt", ".srt", ".vtt", ".krc",
+    };
     private readonly ConcurrentDictionary<string, byte> _createdDirs = new(PathUtil.Comparer);
 
-    public Task<FileOpResult> CopyAsync(string sourcePath, string destPath, bool verify,
-        string? knownSourceHash = null, CancellationToken cancellationToken = default) =>
-        CopyCoreAsync(sourcePath, destPath, verify, knownSourceHash, skipIdentical: true, flushToDisk: false, cancellationToken);
+    // 他の処理（タグ書き込み・転送など）が同じファイルを触っている間は、そのファイルだけ順番を待つ
+    private static FileAccessGate Gate => FileAccessGate.Shared;
+
+    public async Task<FileOpResult> CopyAsync(string sourcePath, string destPath, bool verify,
+        string? knownSourceHash = null, CancellationToken cancellationToken = default)
+    {
+        using var _ = await Gate.LockAsync([sourcePath, destPath], cancellationToken).ConfigureAwait(false);
+        return await CopyCoreAsync(sourcePath, destPath, verify, knownSourceHash, skipIdentical: true, flushToDisk: false, cancellationToken)
+            .ConfigureAwait(false);
+    }
 
     public async Task<FileOpResult> MoveAsync(string sourcePath, string destPath, bool verify,
-        string? knownSourceHash = null, CancellationToken cancellationToken = default, bool fastCrossVolume = false) =>
-        await MoveCoreAsync(sourcePath, destPath, verify, knownSourceHash, skipIdentical: true, fastCrossVolume, cancellationToken)
+        string? knownSourceHash = null, CancellationToken cancellationToken = default, bool fastCrossVolume = false)
+    {
+        using var _ = await Gate.LockAsync([sourcePath, destPath], cancellationToken).ConfigureAwait(false);
+        return await MoveCoreAsync(sourcePath, destPath, verify, knownSourceHash, skipIdentical: true, fastCrossVolume, cancellationToken)
             .ConfigureAwait(false);
+    }
 
-    public Task<FileOpResult> MoveToTrashAsync(string sourcePath, string trashDirectory,
-        CancellationToken cancellationToken = default) =>
-        MoveCoreAsync(sourcePath, Path.Combine(trashDirectory, Path.GetFileName(sourcePath)),
-            verify: true, knownSourceHash: null, skipIdentical: false, fastCrossVolume: false, cancellationToken);
+    public async Task<FileOpResult> MoveToTrashAsync(string sourcePath, string trashDirectory,
+        CancellationToken cancellationToken = default)
+    {
+        var dest = Path.Combine(trashDirectory, Path.GetFileName(sourcePath));
+        using var _ = await Gate.LockAsync([sourcePath, dest], cancellationToken).ConfigureAwait(false);
+        return await MoveCoreAsync(sourcePath, dest,
+            verify: true, knownSourceHash: null, skipIdentical: false, fastCrossVolume: false, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task<FileOpResult> ReplaceAsync(string sourcePath, string existingDestPath, string backupPath, bool verify,
+        CancellationToken cancellationToken = default)
+    {
+        using var _ = await Gate.LockAsync([sourcePath, existingDestPath, backupPath], cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        EnsureDirectory(existingDestPath);
+        var srcInfo = new FileInfo(sourcePath);
+        long srcLength = srcInfo.Length;
+
+        var dir = Path.GetDirectoryName(existingDestPath) ?? ".";
+        var tmpPath = Path.Combine(dir, $".me_sync_{Guid.NewGuid():N}.tmp");
+
+        try
+        {
+            string copiedHash;
+            await using (var output = new FileStream(tmpPath, new FileStreamOptions
+            {
+                Mode = FileMode.CreateNew,
+                Access = FileAccess.Write,
+                Share = FileShare.None,
+                BufferSize = BufferSize,
+                Options = FileOptions.Asynchronous,
+                PreallocationSize = srcLength,
+            }))
+            {
+                copiedHash = await CopyWithHashAsync(sourcePath, output, cancellationToken).ConfigureAwait(false);
+                await output.FlushAsync(cancellationToken).ConfigureAwait(false);
+                output.Flush(flushToDisk: true);
+            }
+
+            CopyTimestamps(srcInfo, tmpPath);
+
+            if (verify)
+            {
+                var written = await FileHasher.ComputeFullAsync(tmpPath, cancellationToken).ConfigureAwait(false);
+                if (!string.Equals(written, copiedHash, StringComparison.OrdinalIgnoreCase))
+                    throw new IOException($"同期後の検証に失敗しました（内容が一致しません）: {existingDestPath}");
+            }
+
+            // 既存ファイルは削除せず退避先へ移動してから差し替える（同一ボリューム内の移動なので一瞬）。
+            // 差し替えに失敗したら退避したファイルを元の場所へ戻す。
+            string? movedBackup = null;
+            if (File.Exists(existingDestPath))
+            {
+                movedBackup = UniqueBackupPath(backupPath);
+                Directory.CreateDirectory(Path.GetDirectoryName(movedBackup)!);
+                File.Move(existingDestPath, movedBackup);
+            }
+            try
+            {
+                File.Move(tmpPath, existingDestPath);
+            }
+            catch
+            {
+                if (movedBackup != null && !File.Exists(existingDestPath))
+                {
+                    try { File.Move(movedBackup, existingDestPath); } catch { }
+                }
+                throw;
+            }
+            CopyTimestamps(srcInfo, existingDestPath);
+            return new FileOpResult(existingDestPath, FileOpOutcome.Done, copiedHash, movedBackup);
+        }
+        catch
+        {
+            TryDelete(tmpPath);
+            throw;
+        }
+    }
+
+    private static string UniqueBackupPath(string path)
+    {
+        if (!File.Exists(path)) return path;
+        for (int n = 1; ; n++)
+        {
+            var candidate = Numbered(path, n);
+            if (!File.Exists(candidate)) return candidate;
+        }
+    }
+
+    public async Task<FileOpResult> WriteNewFileAsync(byte[] content, string destPath, bool verify,
+        bool skipIfDestinationExists = true, CancellationToken cancellationToken = default)
+    {
+        using var _ = await Gate.LockAsync(destPath, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        EnsureDirectory(destPath);
+        var hash = FileHasher.ComputeBytes(content);
+
+        if (File.Exists(destPath))
+        {
+            if (skipIfDestinationExists)
+                return new FileOpResult(destPath, FileOpOutcome.AlreadyExists, hash);
+            if (await HasContentAsync(destPath, content.LongLength, hash, cancellationToken).ConfigureAwait(false))
+                return new FileOpResult(destPath, FileOpOutcome.AlreadyExists, hash);
+        }
+
+        for (int n = 0; ; n++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var candidate = n == 0 ? destPath : Numbered(destPath, n);
+
+            if (File.Exists(candidate))
+            {
+                if (skipIfDestinationExists && n == 0)
+                    return new FileOpResult(candidate, FileOpOutcome.AlreadyExists, hash);
+                if (await HasContentAsync(candidate, content.LongLength, hash, cancellationToken).ConfigureAwait(false))
+                    return new FileOpResult(candidate, FileOpOutcome.AlreadyExists, hash);
+                continue;
+            }
+
+            FileStream output;
+            try
+            {
+                output = new FileStream(candidate, new FileStreamOptions
+                {
+                    Mode = FileMode.CreateNew,
+                    Access = FileAccess.Write,
+                    Share = FileShare.None,
+                    BufferSize = Math.Min(BufferSize, Math.Max(4096, content.Length)),
+                    Options = FileOptions.Asynchronous,
+                });
+            }
+            catch (IOException) when (File.Exists(candidate))
+            {
+                if (skipIfDestinationExists && n == 0)
+                    return new FileOpResult(candidate, FileOpOutcome.AlreadyExists, hash);
+                continue;
+            }
+
+            try
+            {
+                await using (output)
+                {
+                    await output.WriteAsync(content, cancellationToken).ConfigureAwait(false);
+                    await output.FlushAsync(cancellationToken).ConfigureAwait(false);
+                }
+
+                if (verify)
+                {
+                    var written = await FileHasher.ComputeFullAsync(candidate, cancellationToken).ConfigureAwait(false);
+                    if (!string.Equals(written, hash, StringComparison.OrdinalIgnoreCase))
+                        throw new IOException($"書き出し後の検証に失敗しました: {candidate}");
+                }
+
+                return new FileOpResult(candidate, FileOpOutcome.Done, hash);
+            }
+            catch
+            {
+                TryDelete(candidate);
+                throw;
+            }
+        }
+    }
 
     private void EnsureDirectory(string filePath)
     {
@@ -67,8 +257,7 @@ public sealed class FileOperator : IFileOperator
 
         if (!PathUtil.SameVolume(src, dest))
         {
-            // ドライブをまたぐ移動は元ファイルを消すため「コピー → ディスク同期 → 検証 → 元を削除」で行う。
-            // 高速直接移動モード（自己責任）では検証・fsync・SHA-256 計算を省略し、サイズ一致の確認のみで元ファイルを削除する。
+            // 高速直接移動モード（自己責任）: 検証・fsync・SHA-256 計算を省略し、サイズ一致確認のみで元ファイルを削除
             var copied = fastCrossVolume
                 ? await CopyFastNoHashAsync(src, dest, skipIdentical, ct).ConfigureAwait(false)
                 : await CopyCoreAsync(src, dest, verify: true, knownSourceHash, skipIdentical, flushToDisk: true, ct).ConfigureAwait(false);
@@ -108,7 +297,7 @@ public sealed class FileOperator : IFileOperator
             }
             catch (IOException) when (File.Exists(candidate) && File.Exists(src))
             {
-                // 確認後に別プロセスが同名ファイルを作った → 次の連番で再試行
+                // 競合時は次の連番で再試行
             }
         }
     }
@@ -131,7 +320,6 @@ public sealed class FileOperator : IFileOperator
             {
                 if (skipIdentical)
                 {
-                    // サイズが違うならハッシュ計算せずに即座に次の連番へ
                     if (TryGetLength(candidate) == srcLength)
                     {
                         srcHash ??= await FileHasher.ComputeFullAsync(src, ct).ConfigureAwait(false);
@@ -145,7 +333,6 @@ public sealed class FileOperator : IFileOperator
             FileStream output;
             try
             {
-                // CreateNew + PreallocationSize: 上書きを防ぎつつ NTFS の断片化を抑えて高速書き込み
                 output = new FileStream(candidate, new FileStreamOptions
                 {
                     Mode = FileMode.CreateNew,
@@ -203,7 +390,6 @@ public sealed class FileOperator : IFileOperator
             int read;
             while ((read = await input.ReadAsync(buffer.AsMemory(0, BufferSize), ct).ConfigureAwait(false)) > 0)
             {
-                // 書き込み I/O と SHA-256 計算をオーバーラップさせて CPU 待ち時間を隠蔽する
                 var writeTask = output.WriteAsync(buffer.AsMemory(0, read), ct);
                 hash.AppendData(buffer, 0, read);
                 await writeTask.ConfigureAwait(false);
@@ -217,8 +403,8 @@ public sealed class FileOperator : IFileOperator
     }
 
     /// <summary>
-    /// 自己責任の高速直接移動用コピー。SHA-256 計算・fsync・再読込検証を行わず、
-    /// 1MB バッファでの転送と書き出し後のサイズ一致のみを確認して高速化する。
+    /// 自己責任の高速直接移動用コピー。SHA-256 計算・fsync・再読込検証を一切行わず、
+    /// 生の 1MB バッファ転送と書き出し後サイズ一致のみを確認して高速化する。
     /// </summary>
     private async Task<FileOpResult> CopyFastNoHashAsync(string src, string dest, bool skipIdentical, CancellationToken ct)
     {
@@ -236,7 +422,7 @@ public sealed class FileOperator : IFileOperator
             {
                 if (skipIdentical && TryGetLength(candidate) == srcLength)
                 {
-                    // 同名かつサイズまで一致した稀なケースのみハッシュで同一性を確認する
+                    // 衝突してサイズまで一致した稀なケースのみハッシュで同一性を確認する
                     var srcHash = await FileHasher.ComputeFullAsync(src, ct).ConfigureAwait(false);
                     if (await HasContentAsync(candidate, srcLength, srcHash, ct).ConfigureAwait(false))
                         return new FileOpResult(candidate, FileOpOutcome.AlreadyExists, srcHash);
@@ -312,14 +498,14 @@ public sealed class FileOperator : IFileOperator
         try { File.SetLastWriteTimeUtc(dest, source.LastWriteTimeUtc); } catch { }
     }
 
-    internal static string Numbered(string path, int n)
+    public static string Numbered(string path, int n)
     {
         var dir = Path.GetDirectoryName(path)!;
         var name = Path.GetFileNameWithoutExtension(path);
         var ext = Path.GetExtension(path);
-        // "IMG_1.CR3.xmp" のような二重拡張子は本体側の名前の後ろに連番を付ける
         var inner = Path.GetExtension(name);
-        if (ext.Equals(".xmp", StringComparison.OrdinalIgnoreCase) && inner.Length is > 1 and <= 5)
+        // "IMG_1.CR3.xmp" や "01_Song.flac.lrc" のような二重拡張子は本体側の名前の後ろに連番を付ける
+        if (SidecarExtensions.Contains(ext) && inner.Length is > 1 and <= 5)
             return Path.Combine(dir, $"{Path.GetFileNameWithoutExtension(name)}_{n:D3}{inner}{ext}");
         return Path.Combine(dir, $"{name}_{n:D3}{ext}");
     }
