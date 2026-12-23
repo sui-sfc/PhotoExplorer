@@ -135,6 +135,10 @@ Files with identical content are grouped together with thumbnails. A green frame
 
 ### Settings tab (設定)
 
+![Settings tab](docs/images/05-settings.png)
+
+![Dark theme](docs/images/09-library-dark.png)
+
 | Setting | What it does |
 |---|---|
 | カメラ・SD カードをつないだら知らせる (Notify when a camera or SD card is connected) | Shows a banner when it finds an SD card or USB drive with a `DCIM` folder, or a camera or phone connected directly over USB |
