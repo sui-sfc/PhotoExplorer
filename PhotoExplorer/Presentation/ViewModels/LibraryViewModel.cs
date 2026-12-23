@@ -223,7 +223,7 @@ public sealed class LibraryViewModel : ViewModelBase
 
         int missing = _all.Count(p => !p.Exists);
         Status = _all.Count == 0
-            ? "まだ写真の記録がありません。「実行ログ」タブで一度整理（DRY_RUN でも可）すると、ここに並びます。"
+            ? "まだ写真の記録がありません。「整理・取り込み」タブで一度整理（DRY_RUN でも可）すると、ここに並びます。"
             : $"{_filtered.Count:N0} 枚 / 全 {_all.Count:N0} 枚" + (missing > 0 && !_includeMissing ? $"（見つからないファイル {missing:N0} 件は非表示）" : "");
 
         if (_selected != null && !_filtered.Any(i => i.Path == _selected.Path)) Selected = null;

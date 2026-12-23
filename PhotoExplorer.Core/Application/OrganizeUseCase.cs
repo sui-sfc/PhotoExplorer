@@ -503,6 +503,18 @@ public sealed class OrganizeUseCase : IOrganizeUseCase
         }
     }
 
+    /// <summary>空き容量の確認用に、書き込む予定のファイルを並べる</summary>
+    private static IEnumerable<PlannedTransfer> PlanTransfers(List<ImageAsset> targets, AppSettings s, bool move)
+    {
+        foreach (var a in targets)
+        {
+            if (a.Status != AssetStatus.Duplicate)
+                yield return new PlannedTransfer(a.SourcePath, a.OutputPath!, a.FileSize, move);
+            else if (!string.IsNullOrWhiteSpace(s.TrashDirectory))
+                yield return new PlannedTransfer(a.SourcePath, Path.Combine(s.TrashDirectory, a.FileName), a.FileSize, Move: true);
+        }
+    }
+
     private async Task<int> TransferAsync(RunContext ctx, List<ImageAsset> active, CancellationToken ct)
     {
         var s = ctx.Settings;
@@ -512,6 +524,8 @@ public sealed class OrganizeUseCase : IOrganizeUseCase
         int done = 0, trashed = 0;
         long processedBytes = 0;
         int workers = Math.Clamp(s.MaxDegreeOfParallelism, 1, 8);
+
+        DiskSpace.EnsureEnough(PlanTransfers(targets, s, move));
 
         ctx.Add(LogEntry.Info($"{ModeLabel(s.Mode)} を開始します（{targets.Count:N0} 件、同時 {workers} 件、コピー検証: {(s.VerifyCopies ? "あり" : "なし")}）"));
 

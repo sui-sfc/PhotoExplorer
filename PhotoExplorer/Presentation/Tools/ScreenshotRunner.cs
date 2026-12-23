@@ -83,22 +83,24 @@ internal static class ScreenshotRunner
             await RunAndWait(vm);
 
             var tabs = (TabControl)window.FindName("MainTabs");
-            // タブの並び: 実行ログ / ファイル一覧 / ライブラリ / 統計 / 重複 / ヘルプ
-            (int Tab, string Name)[] shots =
+            var organizeTabs = (TabControl)window.FindName("OrganizeTabs");
+            (string Tab, string? SubTab, string Name)[] shots =
             [
-                (0, "01-log"), (1, "02-files"), (2, "07-library"), (3, "03-statistics"), (4, "04-duplicates"),
+                ("OrganizeTab", "LogSubTab", "01-log"), ("OrganizeTab", "FilesSubTab", "02-files"), ("LibraryTab", null, "07-library"),
+                ("StatisticsTab", null, "03-statistics"), ("OrganizeTab", "DuplicatesSubTab", "04-duplicates"), ("SettingsTab", null, "05-settings"),
             ];
-            foreach (var (tab, name) in shots)
+            foreach (var (tab, subTab, name) in shots)
             {
-                tabs.SelectedIndex = tab;
+                tabs.SelectedItem = window.FindName(tab);
+                if (subTab != null) organizeTabs.SelectedItem = window.FindName(subTab);
                 await Settle(window, 600);
-                if (tab == 0 && window.FindName("LogListBox") is ListBox log && log.Items.Count > 0)
+                if (subTab == "LogSubTab" && window.FindName("LogListBox") is ListBox log && log.Items.Count > 0)
                 {
                     // 処理の流れが分かるようにログの先頭を見せる
                     log.ScrollIntoView(log.Items[0]);
                     await Settle(window, 300);
                 }
-                if (tab == 2)
+                if (tab == "LibraryTab")
                 {
                     // GR で撮った写真だけを並べ、1 枚を選んだ状態
                     await vm.Library.EnsureLoadedAsync();
@@ -107,16 +109,25 @@ internal static class ScreenshotRunner
                     vm.Library.Selected = vm.Library.Rows.FirstOrDefault()?.FirstOrDefault();
                     await Settle(window, 3000);
                 }
-                if (tab == 4) await Settle(window, 2500);
+                if (subTab == "DuplicatesSubTab") await Settle(window, 2500);
                 Save(window, Path.Combine(outputDir, name + ".png"));
             }
 
             // 詳細オプションを開いた状態
-            tabs.SelectedIndex = 0;
+            tabs.SelectedItem = window.FindName("OrganizeTab");
+            organizeTabs.SelectedItem = window.FindName("LogSubTab");
             vm.AutoScroll = false;
             if (window.FindName("OptionsExpander") is Expander exp) exp.IsExpanded = true;
             await Settle(window, 600);
             Save(window, Path.Combine(outputDir, "06-options.png"));
+
+            // ダークテーマ（実行中に切り替えても色が残らないことの確認も兼ねる）
+            AppTheme.Set(ThemeChoice.Dark);
+            await Settle(window, 600);
+            Save(window, Path.Combine(outputDir, "08-options-dark.png"));
+            tabs.SelectedItem = window.FindName("LibraryTab");
+            await Settle(window, 1500);
+            Save(window, Path.Combine(outputDir, "09-library-dark.png"));
 
             Console.WriteLine($"スクリーンショットを保存しました: {outputDir}");
         }
@@ -163,7 +174,7 @@ internal static class ScreenshotRunner
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
         {
-            dc.DrawRectangle(Brushes.White, null, new Rect(size));
+            dc.DrawRectangle(AppTheme.IsDark ? new SolidColorBrush(Color.FromRgb(0x20, 0x20, 0x20)) : Brushes.White, null, new Rect(size));
             dc.DrawRectangle(new VisualBrush(element) { Stretch = Stretch.None, AlignmentX = AlignmentX.Left, AlignmentY = AlignmentY.Top },
                 null, new Rect(size));
         }

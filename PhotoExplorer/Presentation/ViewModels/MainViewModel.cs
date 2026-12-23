@@ -121,6 +121,13 @@ public sealed class MainViewModel : ViewModelBase
         OpenWorkingCopyCommand     = new RelayCommand(() => Shell.OpenFolder(WorkingCopyDirectory), () => Directory.Exists(WorkingCopyDirectory));
         CopyPendingWorkingCopyCommand = new AsyncRelayCommand(CopyPendingWorkingCopyAsync, () => !IsRunning && _pendingWorkingCopy != null);
 
+        ToggleThemeCommand = new RelayCommand(() => Theme = AppTheme.IsDark ? ThemeChoice.Light : ThemeChoice.Dark);
+        AppTheme.Changed += () =>
+        {
+            OnPropertyChanged(nameof(ThemeButtonText));
+            LogView.Refresh(); // ログの文字色を引き直す
+        };
+
         _uiTimer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(150) };
         _uiTimer.Tick += (_, _) => { FlushLog(); UpdateClock(); };
 
@@ -218,6 +225,21 @@ public sealed class MainViewModel : ViewModelBase
     public bool DetectDuplicates        { get => _prefs.DetectDuplicates;        set { if (_prefs.DetectDuplicates != value)        { _prefs.DetectDuplicates = value;        Saved(); } } }
     public bool UseMetadataCache        { get => _prefs.UseMetadataCache;        set { if (_prefs.UseMetadataCache != value)        { _prefs.UseMetadataCache = value;        Saved(); } } }
     public bool CleanEmptySourceFolders { get => _prefs.CleanEmptySourceFolders; set { if (_prefs.CleanEmptySourceFolders != value) { _prefs.CleanEmptySourceFolders = value; Saved(); } } }
+
+    // ---- 外観と確認ダイアログ ----
+
+    public IReadOnlyList<KeyValuePair<ThemeChoice, string>> ThemeOptions => AppTheme.Options;
+    public ThemeChoice Theme
+    {
+        get => _prefs.Theme;
+        set { if (_prefs.Theme != value) { _prefs.Theme = value; Saved(); AppTheme.Set(value); } }
+    }
+    public string ThemeButtonText => AppTheme.IsDark ? "ライト表示" : "ダーク表示";
+    public RelayCommand ToggleThemeCommand { get; }
+
+    public bool ConfirmBeforeCopy { get => _prefs.ConfirmBeforeCopy; set { if (_prefs.ConfirmBeforeCopy != value) { _prefs.ConfirmBeforeCopy = value; Saved(); } } }
+    public bool ConfirmBeforeDestructiveOperation { get => _prefs.ConfirmBeforeDestructiveOperation; set { if (_prefs.ConfirmBeforeDestructiveOperation != value) { _prefs.ConfirmBeforeDestructiveOperation = value; Saved(); } } }
+    public bool ConfirmOnExitWhileRunning { get => _prefs.ConfirmOnExitWhileRunning; set { if (_prefs.ConfirmOnExitWhileRunning != value) { _prefs.ConfirmOnExitWhileRunning = value; Saved(); } } }
 
     // ---- カメラからの取り込み ----
 
@@ -387,7 +409,7 @@ public sealed class MainViewModel : ViewModelBase
         var unknown = _pathResolver.FindUnknownVariables(FolderTemplate ?? "")
             .Concat(_pathResolver.FindUnknownVariables(FileNameTemplate ?? "")).Distinct().ToList();
         TemplateProblem = unknown.Count > 0
-            ? $"使えない変数があります: {string.Join(" ", unknown)}（下の「ヘルプ」タブに一覧があります）"
+            ? $"使えない変数があります: {string.Join(" ", unknown)}（「ヘルプ」タブに一覧があります）"
             : string.IsNullOrWhiteSpace(FolderTemplate) ? "フォルダ構成を入力してください" : "";
 
         try
@@ -695,7 +717,14 @@ public sealed class MainViewModel : ViewModelBase
                 return;
         }
 
-        if (settings.Mode != OperationMode.DryRun)
+        // 設定に注意点があるときと高速直接移動（検証を省く）のときは、設定に関係なく確認する
+        bool confirm = settings.Mode switch
+        {
+            OperationMode.DryRun => false,
+            OperationMode.Move   => ConfirmBeforeDestructiveOperation || settings.FastDirectMove || validation.Warnings.Count > 0,
+            _                    => ConfirmBeforeCopy || validation.Warnings.Count > 0,
+        };
+        if (confirm)
         {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine(settings.Mode == OperationMode.Move
@@ -1190,7 +1219,7 @@ public sealed class MainViewModel : ViewModelBase
             LogAppended?.Invoke(this, EventArgs.Empty);
             ProgressMessage = $"取り消し完了: 復元 {result.Restored:N0} 件 / スキップ {result.Skipped:N0} 件 / 失敗 {result.Failed:N0} 件";
             if (result.Failed > 0 || result.Skipped > 0)
-                Dialogs.Info(ProgressMessage + "\n\n詳しくは「実行ログ」タブを確認してください。", "元に戻す");
+                Dialogs.Info(ProgressMessage + "\n\n詳しくは「整理・取り込み」の「実行ログ」を確認してください。", "元に戻す");
         }
         finally
         {
@@ -1219,7 +1248,7 @@ public sealed class MainViewModel : ViewModelBase
         var message = files.Count == 1
             ? $"このファイルを Windows のごみ箱へ送ります。\n\n{files[0].CurrentPath}\n\n（同じ内容のファイルは残ります）"
             : $"重複している {files.Count:N0} 件（{FileSizeConverter.Format(bytes)}）を Windows のごみ箱へ送ります。\n各グループで「残す」のファイルはそのまま残ります。\n\n続けますか？";
-        if (!Dialogs.Confirm(message, "ごみ箱へ送る")) return;
+        if (ConfirmBeforeDestructiveOperation && !Dialogs.Confirm(message, "ごみ箱へ送る")) return;
 
         int ok = 0;
         var failed = new List<string>();

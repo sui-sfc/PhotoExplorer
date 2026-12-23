@@ -56,6 +56,12 @@ public partial class App : WpfApplication
             ConfigureServices(services);
             _serviceProvider = services.BuildServiceProvider();
 
+            // 画面を作る前に配色を決める（スクリーンショットは環境に左右されないようにライトで撮る）
+            var theme = _serviceProvider.GetRequiredService<MainViewModel>().Theme;
+            AppTheme.Initialize(screenshotDir != null ? ThemeChoice.Light : theme, dark =>
+                Wpf.Ui.Appearance.ApplicationThemeManager.Apply(
+                    dark ? Wpf.Ui.Appearance.ApplicationTheme.Dark : Wpf.Ui.Appearance.ApplicationTheme.Light));
+
             var window = _serviceProvider.GetRequiredService<MainWindow>();
             MainWindow = window;
             window.Closed += (_, _) => Shutdown();
