@@ -602,7 +602,7 @@ public sealed class MainViewModel : ViewModelBase
             if (DuplicateGroups.Count == 0) return "";
             var extra = DuplicateGroups.Sum(g => g.Files.Count(f => !f.IsKept));
             var bytes = DuplicateGroups.Sum(g => g.WastedBytes);
-            return $"{DuplicateGroups.Count:N0} グループ / 余分なファイル {extra:N0} 件（{Converters.FileSizeConverter.Format(bytes)} 削減できます）";
+            return $"{DuplicateGroups.Count:N0} グループ / 余分なファイル {extra:N0} 件（{FileSizeConverter.Format(bytes)} 削減できます）";
         }
     }
 
@@ -1218,7 +1218,7 @@ public sealed class MainViewModel : ViewModelBase
         var bytes = files.Sum(f => f.Asset.FileSize);
         var message = files.Count == 1
             ? $"このファイルを Windows のごみ箱へ送ります。\n\n{files[0].CurrentPath}\n\n（同じ内容のファイルは残ります）"
-            : $"重複している {files.Count:N0} 件（{Converters.FileSizeConverter.Format(bytes)}）を Windows のごみ箱へ送ります。\n各グループで「残す」のファイルはそのまま残ります。\n\n続けますか？";
+            : $"重複している {files.Count:N0} 件（{FileSizeConverter.Format(bytes)}）を Windows のごみ箱へ送ります。\n各グループで「残す」のファイルはそのまま残ります。\n\n続けますか？";
         if (!Dialogs.Confirm(message, "ごみ箱へ送る")) return;
 
         int ok = 0;

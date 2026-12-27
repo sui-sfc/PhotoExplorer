@@ -153,7 +153,7 @@ public sealed class LibraryViewModel : ViewModelBase
         {
             // 件数は「重複も表示」「見つからないファイルも表示」の設定に合わせて数える
             var visible = _all.Where(p => (_includeMissing || p.Exists)
-                                          && (_includeDuplicates || p.Asset.Status != Domain.Enums.AssetStatus.Duplicate)).ToList();
+                                          && (_includeDuplicates || p.Asset.Status != AssetStatus.Duplicate)).ToList();
             Refill(Cameras, "すべてのカメラ", LibraryService.Facet(visible, p => p.Camera), ref _camera, nameof(Camera));
             Refill(Lenses, "すべてのレンズ", LibraryService.Facet(visible, p => p.Lens), ref _lens, nameof(Lens));
 

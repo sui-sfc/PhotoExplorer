@@ -284,6 +284,14 @@ public class OrganizeUseCaseTests
         public Task<FileOpResult> MoveToTrashAsync(string sourcePath, string trashDirectory,
             CancellationToken cancellationToken = default) =>
             inner.MoveToTrashAsync(sourcePath, trashDirectory, cancellationToken);
+
+        public Task<FileOpResult> WriteNewFileAsync(byte[] content, string destPath, bool verify,
+            bool skipIfDestinationExists = true, CancellationToken cancellationToken = default) =>
+            inner.WriteNewFileAsync(content, destPath, verify, skipIfDestinationExists, cancellationToken);
+
+        public Task<FileOpResult> ReplaceAsync(string sourcePath, string existingDestPath, string backupPath, bool verify,
+            CancellationToken cancellationToken = default) =>
+            inner.ReplaceAsync(sourcePath, existingDestPath, backupPath, verify, cancellationToken);
     }
 }
 

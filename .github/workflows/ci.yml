@@ -28,11 +28,18 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
       - name: exiftool をインストール
         run: sudo apt-get update && sudo apt-get install -y libimage-exiftool-perl
       - name: テスト
         run: dotnet test PhotoExplorer.Tests/PhotoExplorer.Tests.csproj -c Release --logger "console;verbosity=normal"
+
+      - name: 共通ライブラリ（Common/）が姉妹リポジトリと同じか確認
+        # 片方を先にマージしている間はずれるので、失敗にせず警告だけ出す
+        run: |
+          git clone -q --depth 1 https://github.com/sui-sfc/MusicExplorer "$RUNNER_TEMP/sister"
+          git diff --no-index --stat "$RUNNER_TEMP/sister/Common" Common \
+            || echo "::warning::Common/ が MusicExplorer の既定ブランチと異なります。もう片方にも反映してください。"
 
   windows:
     name: ビルド・テスト・発行 (Windows)
@@ -41,7 +48,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: 8.0.x
+          dotnet-version: 10.0.x
       - name: exiftool をインストール
         shell: pwsh
         run: |

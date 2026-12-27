@@ -4,7 +4,7 @@ using PhotoExplorer.Domain.ValueObjects;
 namespace PhotoExplorer.Domain.Entities;
 
 /// <summary>管理対象の画像・動画ファイルを表すエンティティ</summary>
-public sealed class ImageAsset
+public sealed class ImageAsset : IDuplicateCandidate
 {
     public long? Id { get; set; }
 

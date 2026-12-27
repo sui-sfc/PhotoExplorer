@@ -85,11 +85,11 @@ public static class SettingsValidator
 
         if (writes && checkWritable && hasOutput && errors.Count == 0)
         {
-            var problem = CheckWritable(s.OutputDirectory);
+            var problem = DirectoryProbe.CheckWritable(s.OutputDirectory);
             if (problem != null) errors.Add(problem);
             if (!string.IsNullOrWhiteSpace(s.TrashDirectory))
             {
-                problem = CheckWritable(s.TrashDirectory);
+                problem = DirectoryProbe.CheckWritable(s.TrashDirectory);
                 if (problem != null) errors.Add(problem);
             }
         }
@@ -101,22 +101,5 @@ public static class SettingsValidator
     {
         try { return Path.IsPathFullyQualified(path); }
         catch { return false; }
-    }
-
-    /// <summary>フォルダを作成し、試しにファイルを書いてみる</summary>
-    public static string? CheckWritable(string directory)
-    {
-        try
-        {
-            Directory.CreateDirectory(directory);
-            var probe = Path.Combine(directory, $".photoexplorer_write_test_{Guid.NewGuid():N}");
-            File.WriteAllText(probe, "");
-            File.Delete(probe);
-            return null;
-        }
-        catch (Exception ex)
-        {
-            return $"フォルダに書き込めません: {directory}（{ex.Message}）";
-        }
     }
 }

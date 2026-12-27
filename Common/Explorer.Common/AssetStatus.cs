@@ -1,12 +1,13 @@
-namespace PhotoExplorer.Domain.Enums;
+namespace Explorer.Common;
 
+/// <summary>ファイルの処理状態</summary>
 public enum AssetStatus
 {
     /// <summary>ファイルを検出した初期状態</summary>
     Scanned,
-    /// <summary>撮影日時を含むメタデータを取得済み</summary>
+    /// <summary>整理に必要なメタデータを取得済み</summary>
     MetadataOk,
-    /// <summary>メタデータはあるが撮影日時がない</summary>
+    /// <summary>メタデータはあるが、整理に必要な項目が足りない</summary>
     PartialMetadata,
     /// <summary>メタデータ取得不可</summary>
     NoMetadata,
@@ -16,7 +17,7 @@ public enum AssetStatus
     Processed,
     /// <summary>出力先に同一内容のファイルが既にあるためスキップ</summary>
     Skipped,
-    /// <summary>日付フィルタで対象外</summary>
+    /// <summary>フィルタで対象外</summary>
     Filtered,
     /// <summary>エラー発生</summary>
     Error,

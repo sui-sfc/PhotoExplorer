@@ -1,16 +1,20 @@
-using PhotoExplorer.Infrastructure;
-
-namespace PhotoExplorer.Application;
+namespace Explorer.Common;
 
 public sealed record UndoResult(int Restored, int Skipped, int Failed, IReadOnlyList<LogEntry> Log);
 
-/// <summary>操作ジャーナルをもとに、ある実行で行ったコピー・移動を取り消す</summary>
+/// <summary>「元に戻す」を行った実行に印を付ける実行履歴</summary>
+public interface IRunHistory
+{
+    void MarkUndone(string runId, DateTime at);
+}
+
+/// <summary>操作ジャーナルをもとに、ある実行で行ったコピー・移動・書き出し（ジャケット/歌詞）を取り消す</summary>
 public sealed class UndoService
 {
     private readonly OperationJournal _journal;
-    private readonly StatsHistoryRepository _history;
+    private readonly IRunHistory _history;
 
-    public UndoService(OperationJournal journal, StatsHistoryRepository history)
+    public UndoService(OperationJournal journal, IRunHistory history)
     {
         _journal = journal;
         _history = history;
@@ -28,16 +32,23 @@ public sealed class UndoService
                 return new UndoResult(0, 0, 0, log);
             }
 
+            // 取り消しはファイルを削除・移動するので、同じファイルを使っている他の処理と重なる場合だけ止める
+            using var reservation = FileAccessGate.Shared.Reserve(
+                "元に戻す", FileAccessKind.Relocate, ops.SelectMany(o => new[] { o.Source, o.Destination }));
+
             log.Add(LogEntry.Info($"{ops.Count} 件の操作を新しい順に取り消します..."));
 
             foreach (var op in ops.Reverse())
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                // 他の処理（転送・タグ書き込みなど）が同じファイルを使っている間は、そのファイルだけ順番を待つ
+                using var fileLock = await FileAccessGate.Shared.LockAsync([op.Source, op.Destination], cancellationToken).ConfigureAwait(false);
                 try
                 {
                     switch (op.Kind)
                     {
                         case OperationKind.Copy:
+                        case OperationKind.Create:
                             if (!File.Exists(op.Destination))
                             {
                                 skipped++;
@@ -47,7 +58,7 @@ public sealed class UndoService
                             if (!await IsUnchangedAsync(op, cancellationToken).ConfigureAwait(false))
                             {
                                 skipped++;
-                                log.Add(LogEntry.Warn($"コピー後に変更されているため残しました: {op.Destination}"));
+                                log.Add(LogEntry.Warn($"作成後に変更されているため残しました: {op.Destination}"));
                                 break;
                             }
                             File.Delete(op.Destination);
@@ -58,7 +69,7 @@ public sealed class UndoService
 
                         case OperationKind.CopySourceRemoved:
                             skipped++;
-                            log.Add(LogEntry.Warn($"取り込み元（カメラのカード）から削除済みのため、取り込んだ写真は残しました: {op.Destination}"));
+                            log.Add(LogEntry.Warn($"取り込み元から削除済みのため、取り込んだファイルは残しました: {op.Destination}"));
                             break;
 
                         case OperationKind.Move:
@@ -91,7 +102,11 @@ public sealed class UndoService
                 }
             }
 
-            _history.MarkUndone(runId, DateTime.Now);
+            if (restored > 0 || failed == 0)
+                _history.MarkUndone(runId, DateTime.Now);
+            else
+                log.Add(LogEntry.Warn("すべての取り消しが失敗したため、ロック解除後に再度「元に戻す」を実行できます。"));
+
             log.Add(LogEntry.Info($"取り消し完了: 復元 {restored} / スキップ {skipped} / 失敗 {failed}"));
             return new UndoResult(restored, skipped, failed, log);
         }, cancellationToken);

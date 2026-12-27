@@ -1,5 +1,5 @@
 using Microsoft.Data.Sqlite;
-using static PhotoExplorer.Infrastructure.SqliteDb;
+using static Explorer.Common.SqliteDb;
 
 namespace PhotoExplorer.Infrastructure;
 
