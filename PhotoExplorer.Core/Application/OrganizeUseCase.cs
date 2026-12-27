@@ -527,7 +527,7 @@ public sealed class OrganizeUseCase : IOrganizeUseCase
 
         DiskSpace.EnsureEnough(PlanTransfers(targets, s, move));
 
-        ctx.Add(LogEntry.Info($"{ModeLabel(s.Mode)} を開始します（{targets.Count:N0} 件、同時 {workers} 件、コピー検証: {(s.VerifyCopies ? "あり" : "なし")}）"));
+        ctx.Add(LogEntry.Info($"{ModeLabel(s.Mode)}を開始します（{targets.Count:N0} 件、同時 {workers} 件、コピー検証: {(s.VerifyCopies ? "あり" : "なし")}）"));
 
         // 同じ出力先（同名）になるファイル同士は順番に処理し、連番（_001 など）の付き方を毎回同じにする。
         // 出力先が違うもの同士は並列にコピー・移動する。
@@ -571,7 +571,7 @@ public sealed class OrganizeUseCase : IOrganizeUseCase
             ctx.Add(LogEntry.Info("移動後に空になった入力側のサブフォルダを片付けました。"));
         }
 
-        ctx.Report(RunPhase.Transferring, targets.Count, done, "", $"{ModeLabel(s.Mode)} 完了", force: true, processedBytes: processedBytes);
+        ctx.Report(RunPhase.Transferring, targets.Count, done, "", $"{ModeLabel(s.Mode)}が完了", force: true, processedBytes: processedBytes);
         return trashed;
     }
 

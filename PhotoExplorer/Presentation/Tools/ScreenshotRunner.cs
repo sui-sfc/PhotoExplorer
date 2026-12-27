@@ -129,6 +129,17 @@ internal static class ScreenshotRunner
             await Settle(window, 1500);
             Save(window, Path.Combine(outputDir, "09-library-dark.png"));
 
+            // 絞り込みを開いた状態と、確認ダイアログ
+            ((TabControl)window.FindName("MainTabs")).SelectedItem = window.FindName("LibraryTab");
+            if (window.FindName("FilterToggle") is System.Windows.Controls.Primitives.ToggleButton filter) filter.IsChecked = true;
+            await Settle(window, 600);
+            Save(window, Path.Combine(outputDir, "10-filter-dark.png"));
+            var dialog = new ConfirmDialog("写真を保存先へ移動します。元の場所からはなくなります。\n\n実行後でも「元に戻す」で取り消せます。", "移動しますか？", "移動する", warning: true) { Owner = window };
+            dialog.Show();
+            await Settle(dialog, 600);
+            Save(dialog, Path.Combine(outputDir, "11-confirm-dark.png"));
+            dialog.Close();
+
             Console.WriteLine($"スクリーンショットを保存しました: {outputDir}");
         }
         catch (Exception ex)

@@ -1168,7 +1168,7 @@ public sealed class MainViewModel : ViewModelBase
         SummaryFiltered   = r.TotalFiltered;
         SummaryErrors     = r.TotalErrors;
         OnPropertyChanged(nameof(ProcessedLabel));
-        LastRunText = $"{DateTime.Now:HH:mm} の {OrganizeUseCase.ModeLabel(r.Mode)}{(r.Cancelled ? "（中断）" : "")} ・ {OrganizeUseCase.FormatElapsed(r.Elapsed)}";
+        LastRunText = $"{DateTime.Now:HH:mm} の{OrganizeUseCase.ModeLabel(r.Mode)}{(r.Cancelled ? "（中断）" : "")} ・ {OrganizeUseCase.FormatElapsed(r.Elapsed)}";
 
         Assets.ReplaceAll(r.Assets.Select(a => new ImageAssetViewModel(a)));
         RefreshAssets();

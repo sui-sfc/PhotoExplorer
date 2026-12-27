@@ -37,7 +37,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,8,0"/>
                 <Border Grid.Column="1" Background="{DynamicResource BarTrackBrush}" Height="16" CornerRadius="3">
-                    <Border Background="{DynamicResource AccentBrush}" CornerRadius="3" RenderTransformOrigin="0,0.5">
+                    <Border Background="{DynamicResource AccentFillColorDefaultBrush}" CornerRadius="3" RenderTransformOrigin="0,0.5">
                         <Border.RenderTransform>
                             <ScaleTransform ScaleX="{Binding Ratio}"/>
                         </Border.RenderTransform>
@@ -52,7 +52,7 @@
         <DataTemplate x:Key="ColumnTemplate" DataType="{x:Type common:BarItem}">
             <StackPanel Width="34" ToolTip="{Binding Tooltip}" Background="Transparent">
                 <Grid Height="110">
-                    <Border Background="{DynamicResource AccentBrush}" CornerRadius="3,3,0,0" Margin="4,0" RenderTransformOrigin="0.5,1">
+                    <Border Background="{DynamicResource AccentFillColorDefaultBrush}" CornerRadius="3,3,0,0" Margin="4,0" RenderTransformOrigin="0.5,1">
                         <Border.RenderTransform>
                             <ScaleTransform ScaleY="{Binding Ratio}"/>
                         </Border.RenderTransform>
@@ -66,7 +66,7 @@
         <DataTemplate x:Key="HourColumnTemplate" DataType="{x:Type common:BarItem}">
             <StackPanel ToolTip="{Binding Tooltip}" Background="Transparent">
                 <Grid Height="110">
-                    <Border Background="{DynamicResource AccentBrush}" CornerRadius="2,2,0,0" Margin="2,0" RenderTransformOrigin="0.5,1">
+                    <Border Background="{DynamicResource AccentFillColorDefaultBrush}" CornerRadius="2,2,0,0" Margin="2,0" RenderTransformOrigin="0.5,1">
                         <Border.RenderTransform>
                             <ScaleTransform ScaleY="{Binding Ratio}"/>
                         </Border.RenderTransform>
@@ -205,7 +205,7 @@
                 </StackPanel>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="{Binding ProgressMessage}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                    <ProgressBar Height="6" Margin="0,4,0,0" Foreground="{DynamicResource AccentBrush}" AutomationProperties.Name="進捗"
+                    <ProgressBar Height="6" Margin="0,4,0,0" Foreground="{DynamicResource AccentFillColorDefaultBrush}" AutomationProperties.Name="進捗"
                                  IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
                                  Maximum="{Binding ProgressTotal, Mode=OneWay}"
                                  Value="{Binding ProgressValue, Mode=OneWay}"/>
@@ -230,7 +230,7 @@
                 </TabItem.Header>
                 <DockPanel DataContext="{Binding Library}">
                     <!-- 上段: よく使うものだけを 1 行に。細かい条件は「絞り込み」、たまに使う操作は「その他」に入れる -->
-                    <DockPanel DockPanel.Dock="Top" LastChildFill="False">
+                    <DockPanel DockPanel.Dock="Top" LastChildFill="False" Margin="0,8,0,0">
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="Image24" FontSize="16" Foreground="{DynamicResource MutedBrush}" Margin="0,0,6,4" ToolTip="サムネイルの大きさ"/>
                             <Slider AutomationProperties.Name="サムネイルの大きさ" Width="100" Minimum="110" Maximum="320" Value="{Binding ThumbnailSize}" Margin="0,0,0,4" VerticalAlignment="Center"
@@ -572,7 +572,8 @@
                             </StackPanel>
                             <!-- 詳細オプション -->
                             <Expander x:Name="OptionsExpander" Grid.Row="6" Grid.ColumnSpan="3" Header="詳細オプション" Margin="0,6,0,0">
-                                <StackPanel Margin="4,6,0,0">
+                                <ScrollViewer x:Name="OptionsScroll" VerticalScrollBarVisibility="Auto">
+                                <StackPanel Margin="4,6,12,0">
                                     <TextBlock Text="対象にする写真" Style="{StaticResource OptionHeader}" Margin="0,0,0,4"/>
                                     <WrapPanel Margin="0,2">
                                         <DatePicker AutomationProperties.Name="撮影日の開始" Width="120" SelectedDate="{Binding FilterStartDate}" ToolTip="この日以降に撮影した写真だけを対象にする"/>
@@ -644,6 +645,7 @@
                                         <TextBlock Text="多いほど速くなります。HDD や NAS では 2〜4 がおすすめです。" Style="{StaticResource Hint}" VerticalAlignment="Center"/>
                                     </WrapPanel>
                                 </StackPanel>
+                                </ScrollViewer>
                             </Expander>
                         </Grid>
 
@@ -698,7 +700,7 @@
                                 <TextBlock Text="{Binding ProgressPercentText}" FontWeight="Bold" VerticalAlignment="Center"/>
                             </StackPanel>
                         </Grid>
-                        <ProgressBar AutomationProperties.Name="進捗" Height="8" Margin="0,6,0,4" Foreground="{DynamicResource AccentBrush}"
+                        <ProgressBar AutomationProperties.Name="進捗" Height="8" Margin="0,6,0,4" Foreground="{DynamicResource AccentFillColorDefaultBrush}"
                                      IsIndeterminate="{Binding IsIndeterminate, Mode=OneWay}"
                                      Maximum="{Binding ProgressTotal, Mode=OneWay}"
                                      Value="{Binding ProgressValue, Mode=OneWay}"/>
@@ -1069,7 +1071,7 @@
 
                         <Border Style="{StaticResource ChartCard}" Visibility="{Binding Statistics.HasCameraTotals, Converter={StaticResource BoolToVis}}">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource SectionHeader}" Text="これまでに整理したカメラ（コピー・移動 の累計）"/>
+                                <TextBlock Style="{StaticResource SectionHeader}" Text="これまでに整理したカメラ（コピー・移動の累計）"/>
                                 <ItemsControl ItemsSource="{Binding Statistics.CameraTotalsChart}" ItemTemplate="{StaticResource BarTemplate}"/>
                             </StackPanel>
                         </Border>
