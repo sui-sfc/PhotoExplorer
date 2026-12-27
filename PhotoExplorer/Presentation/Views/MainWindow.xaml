@@ -251,9 +251,20 @@
                                         ToolTip="ファイル名・フォルダ・カメラ・レンズ・撮影地で探します"/>
                             <ToggleButton x:Name="FilterToggle" Margin="0,0,6,4" Padding="10,5" ToolTip="カメラ・レンズ・撮影日などの条件を開きます"
                                           AutomationProperties.Name="{Binding FilterButtonText}">
-                                <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="Filter24" Margin="0,0,6,0"/>
-                                    <TextBlock Text="{Binding FilterButtonText}"/>
+                                <ToggleButton.Resources>
+                                    <!-- 開いている間はアクセント色の上に載るので、読める文字色に切り替える -->
+                                    <Style x:Key="FilterLabel" TargetType="FrameworkElement">
+                                        <Setter Property="TextElement.Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsChecked, ElementName=FilterToggle}" Value="True">
+                                                <Setter Property="TextElement.Foreground" Value="{DynamicResource TextOnAccentFillColorPrimaryBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ToggleButton.Resources>
+                                <StackPanel Style="{StaticResource FilterLabel}" Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Filter24" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=StackPanel}}" Margin="0,0,6,0"/>
+                                    <TextBlock Text="{Binding FilterButtonText}" Foreground="{Binding (TextElement.Foreground), RelativeSource={RelativeSource AncestorType=StackPanel}}"/>
                                 </StackPanel>
                             </ToggleButton>
                             <ComboBox AutomationProperties.Name="並び順" Width="175" Margin="0,0,6,4" ItemsSource="{Binding Sorts}" DisplayMemberPath="Value" SelectedValuePath="Key"
