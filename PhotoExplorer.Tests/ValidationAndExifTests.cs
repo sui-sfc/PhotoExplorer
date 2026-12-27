@@ -41,7 +41,7 @@ public class SettingsValidatorTests
             InputDirectory = t["in"], OutputDirectory = t["in"], Mode = OperationMode.Move, AllowInPlaceMove = true,
         }, Resolver, checkWritable: false);
         Assert.True(allowed.IsValid);
-        Assert.Contains(allowed.Warnings, w => w.Contains("その場直接移動"));
+        Assert.Contains(allowed.Warnings, w => w.Contains("そのまま移動"));
 
         // COPY は AllowInPlaceMove = true でも同じフォルダはエラーのまま
         var copySame = SettingsValidator.Validate(new AppSettings

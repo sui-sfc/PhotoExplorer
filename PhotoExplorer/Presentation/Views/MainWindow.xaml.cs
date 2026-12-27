@@ -41,6 +41,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
         AddHandler(PreviewDropEvent, new DragEventHandler(OnPreviewDrop), handledEventsToo: true);
     }
 
+    private void OnOpenOrganizeTab(object sender, RoutedEventArgs e) => MainTabs.SelectedItem = OrganizeTab;
+
     /// <summary>F5・Ctrl+S・Ctrl+E は開いているタブに応じて動作を変える</summary>
     private void OnWindowPreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
     {
@@ -268,7 +270,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow
             return;
         }
 
-        if (_vm.IsRunning && _vm.ConfirmOnExitWhileRunning && !Dialogs.Confirm("処理中です。中断して終了しますか？\n（ここまでの操作は次回起動後も元に戻せます）", "終了の確認", warning: true))
+        if (_vm.IsRunning && _vm.ConfirmOnExitWhileRunning && !Dialogs.Confirm("処理中です。中断して終了しますか？\n（ここまでの操作は次回起動後も元に戻せます）", "終了の確認", warning: true, action: "中断して終了"))
         {
             e.Cancel = true;
             return;

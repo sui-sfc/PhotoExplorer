@@ -121,10 +121,8 @@ public sealed class MainViewModel : ViewModelBase
         OpenWorkingCopyCommand     = new RelayCommand(() => Shell.OpenFolder(WorkingCopyDirectory), () => Directory.Exists(WorkingCopyDirectory));
         CopyPendingWorkingCopyCommand = new AsyncRelayCommand(CopyPendingWorkingCopyAsync, () => !IsRunning && _pendingWorkingCopy != null);
 
-        ToggleThemeCommand = new RelayCommand(() => Theme = AppTheme.IsDark ? ThemeChoice.Light : ThemeChoice.Dark);
         AppTheme.Changed += () =>
         {
-            OnPropertyChanged(nameof(ThemeButtonText));
             LogView.Refresh(); // ログの文字色を引き直す
         };
 
@@ -234,8 +232,6 @@ public sealed class MainViewModel : ViewModelBase
         get => _prefs.Theme;
         set { if (_prefs.Theme != value) { _prefs.Theme = value; Saved(); AppTheme.Set(value); } }
     }
-    public string ThemeButtonText => AppTheme.IsDark ? "ライト表示" : "ダーク表示";
-    public RelayCommand ToggleThemeCommand { get; }
 
     public bool ConfirmBeforeCopy { get => _prefs.ConfirmBeforeCopy; set { if (_prefs.ConfirmBeforeCopy != value) { _prefs.ConfirmBeforeCopy = value; Saved(); } } }
     public bool ConfirmBeforeDestructiveOperation { get => _prefs.ConfirmBeforeDestructiveOperation; set { if (_prefs.ConfirmBeforeDestructiveOperation != value) { _prefs.ConfirmBeforeDestructiveOperation = value; Saved(); } } }
@@ -263,7 +259,7 @@ public sealed class MainViewModel : ViewModelBase
                     "取り込んだ写真を、保存先のファイルと SHA-256 で照合できたものだけカメラのカードから削除します。\n" +
                     "照合できなかった写真・対象外のファイル（動画など）はカードに残します。\n\n" +
                     "カードから削除した写真は「元に戻す」をしてもカードには戻りません（取り込んだ写真は残ります）。\n\n有効にしますか？",
-                    "カードから削除", warning: true))
+                    "カードから削除", warning: true, action: "有効にする"))
             {
                 OnPropertyChanged();
                 return;
@@ -476,7 +472,7 @@ public sealed class MainViewModel : ViewModelBase
     private int _progressTotal;
     private int _progressValue;
     private bool _isIndeterminate;
-    private string _progressMessage = "準備ができたら「実行」を押してください。まずは DRY_RUN で結果を確認するのがおすすめです。";
+    private string _progressMessage = "";
     private string _currentFile = "";
     private string _elapsedText = "";
     private string _etaText = "";
@@ -498,7 +494,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         OperationMode.Copy => "コピーを実行",
         OperationMode.Move => "移動を実行",
-        _ => "DRY_RUN を実行",
+        _ => "お試しで実行",
     };
 
     public int ProgressTotal { get => _progressTotal; private set => SetField(ref _progressTotal, value); }
@@ -728,8 +724,8 @@ public sealed class MainViewModel : ViewModelBase
         {
             var sb = new System.Text.StringBuilder();
             sb.AppendLine(settings.Mode == OperationMode.Move
-                ? "MOVE（移動）を実行します。入力フォルダの写真は出力フォルダへ移動し、元の場所からはなくなります。"
-                : "COPY（コピー）を実行します。元の写真はそのまま残ります。");
+                ? "写真を移動します。入力フォルダの写真は出力フォルダへ移動し、元の場所からはなくなります。"
+                : "写真をコピーします。元の写真はそのまま残ります。");
             if (settings.Mode == OperationMode.Move && settings.FastDirectMove)
                 sb.AppendLine("※「高速直接移動（検証・ディスク同期省略・自己責任）」が有効です。");
             sb.AppendLine();
@@ -742,8 +738,9 @@ public sealed class MainViewModel : ViewModelBase
                     : $"重複: {settings.TrashDirectory} へ退避します");
             foreach (var w in validation.Warnings) sb.AppendLine($"※ {w}");
             sb.AppendLine();
-            sb.AppendLine("実行後でも「元に戻す」で取り消せます。続けますか？");
-            if (!Dialogs.Confirm(sb.ToString(), $"{OrganizeUseCase.ModeLabel(settings.Mode)}の確認", warning: settings.Mode == OperationMode.Move))
+            sb.AppendLine("実行後でも「元に戻す」で取り消せます。");
+            if (!Dialogs.Confirm(sb.ToString(), settings.Mode == OperationMode.Move ? "写真を移動しますか？" : "写真をコピーしますか？",
+                    warning: settings.Mode == OperationMode.Move, action: settings.Mode == OperationMode.Move ? "移動する" : "コピーする"))
                 return;
         }
 
@@ -1027,7 +1024,7 @@ public sealed class MainViewModel : ViewModelBase
             ? $"作業用フォルダにある古い取り込み {plan.ToEvict.Count:N0} 回分（{WorkingCopyService.FormatSize(plan.EvictBytes)}）をすべて削除してからコピーします。\n"
             : "") +
         "ライブラリへの取り込みは済んでいます（この確認は作業用フォルダへのコピーだけです）。\n\n上限を超えてコピーしますか？",
-        "作業用フォルダの上限を超えます", warning: true);
+        "作業用フォルダの上限を超えます", warning: true, action: "上限を超えてコピー");
 
     /// <summary>自動取り込みで保留した作業用コピーを、確認してから実行する</summary>
     private async Task CopyPendingWorkingCopyAsync()
@@ -1204,7 +1201,7 @@ public sealed class MainViewModel : ViewModelBase
                 $"{run.RunAt} に行った {run.Mode}（{run.Record.OperationCount:N0} 件の操作）を取り消します。\n\n" +
                 "・コピーしたファイルは出力先から削除します（コピー後に変更されたものは残します）\n" +
                 "・移動・退避したファイルは元の場所に戻します\n" +
-                "・カメラのカードから削除した写真は、取り込んだものを残します\n\n続けますか？", "元に戻す", warning: true))
+                "・カメラのカードから削除した写真は、取り込んだものを残します", "元に戻しますか？", warning: true, action: "元に戻す"))
             return;
 
         IsRunning = true;
@@ -1232,8 +1229,8 @@ public sealed class MainViewModel : ViewModelBase
 
     private void ClearHistory()
     {
-        if (!Dialogs.Confirm("実行履歴と統計をすべて削除します。\n削除すると、過去の実行を「元に戻す」ことはできなくなります。\n\n続けますか？",
-                "履歴の削除", warning: true))
+        if (!Dialogs.Confirm("実行履歴と統計をすべて削除します。\n削除すると、過去の実行を「元に戻す」ことはできなくなります。",
+                "履歴を削除しますか？", warning: true, action: "削除する"))
             return;
         _history.ClearHistory();
         Statistics.LoadHistory(_history);
@@ -1247,8 +1244,8 @@ public sealed class MainViewModel : ViewModelBase
         var bytes = files.Sum(f => f.Asset.FileSize);
         var message = files.Count == 1
             ? $"このファイルを Windows のごみ箱へ送ります。\n\n{files[0].CurrentPath}\n\n（同じ内容のファイルは残ります）"
-            : $"重複している {files.Count:N0} 件（{FileSizeConverter.Format(bytes)}）を Windows のごみ箱へ送ります。\n各グループで「残す」のファイルはそのまま残ります。\n\n続けますか？";
-        if (ConfirmBeforeDestructiveOperation && !Dialogs.Confirm(message, "ごみ箱へ送る")) return;
+            : $"重複している {files.Count:N0} 件（{FileSizeConverter.Format(bytes)}）を Windows のごみ箱へ送ります。\n各グループで「残す」のファイルはそのまま残ります。";
+        if (ConfirmBeforeDestructiveOperation && !Dialogs.Confirm(message, "ごみ箱へ送りますか？", action: "ごみ箱へ送る")) return;
 
         int ok = 0;
         var failed = new List<string>();
