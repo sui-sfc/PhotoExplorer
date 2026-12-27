@@ -35,7 +35,7 @@ You choose the folder layout with a template such as `{yyyy}/{mm}/{dd}/{camera}`
 
 - **Finds your photos** — Searches a folder and all its subfolders for JPEG, HEIC and RAW files from all major brands (CR3 / NEF / ARW / RAF / ORF / RW2 / DNG and more). Videos (mp4 / mov) can be included too.
 - **Organizes by shooting info** — Reads capture date and time, camera, lens, GPS location and star rating, then copies or moves each file into the folder your template describes. It can rename files as well.
-- **Lets you try first** — `DRY_RUN` mode never touches a file. It only shows where each file would go.
+- **Lets you try first** — お試し (Trial) mode never touches a file. It only shows where each file would go.
 - **Finds duplicates** — Detects files with identical content by hash and lists them with thumbnails. Extra copies can go to a holding folder or the Windows Recycle Bin.
 - **Lets you undo** — Every copy and move is recorded. One click reverts a run, even an interrupted one or one from days ago.
 - **Library view** — Browse your organized photos as thumbnails. Narrow them down by camera, lens, location, date range or rating, e.g. "only shots from the GR", "4 stars and up", or "taken in Kyoto".
@@ -70,9 +70,9 @@ Resources\
 └── exiftool_files\
 ```
 
-If ExifTool isn't found, a yellow banner appears at the top of the app. Its buttons do the work for you: exiftool.org を開く (Open exiftool.org) and Resources フォルダを開く (Open the Resources folder). After adding the files, click 再確認 (Check again). When 詳細オプション (Advanced options) shows "exiftool 13.xx を使用" (using exiftool 13.xx) in green, you're ready.
+If ExifTool isn't found, a yellow banner appears in the 整理・取り込み (Organize) tab. Its buttons do the work for you: exiftool.org を開く (Open exiftool.org) and Resources フォルダを開く (Open the Resources folder). After adding the files, click 再確認 (Check again). When the 設定 (Settings) tab shows "exiftool 13.xx を使用" (using exiftool 13.xx) in green, you're ready.
 
-If ExifTool is already on your PATH, it is used automatically. To use a copy somewhere else, set its location under 詳細オプション (Advanced options).
+If ExifTool is already on your PATH, it is used automatically. To use a copy somewhere else, set its location in the 設定 (Settings) tab.
 
 > Sorting by city (`{city}` etc.) requires ExifTool **12.78 or later**.
 
@@ -81,8 +81,8 @@ If ExifTool is already on your PATH, it is used automatically. To use a copy som
 1. Set **整理する写真** (Photos to organize) to the folder containing your photos. You can also drag and drop a folder from Explorer.
 2. Set **保存先** (Destination) to the folder where the organized photos should go.
 3. Pick a **フォルダ構成** (Folder layout) from the list or type your own. A preview such as `例: D:\Pictures\2024\07\15\Canon_EOS_R5\IMG_0001.CR3` appears right below it.
-4. Set the mode to **DRY_RUN** and click DRY_RUN を実行 (Run DRY_RUN), or press F5. No files are changed.
-5. Check where everything will go on the ファイル一覧 (File list) tab. If it looks right, switch the mode to **COPY** (keep originals) or **MOVE**, and run again.
+4. Under 実行方法 (How to run), choose **お試し (Trial)** and click お試しで実行 (Run trial), or press F5. No files are changed.
+5. Check where everything will go on the ファイル一覧 (File list) tab. If it looks right, choose **コピー (Copy)**, which keeps the originals, or **移動 (Move)**, and run again.
 
 ![File list](docs/images/02-files.png)
 
@@ -98,10 +98,10 @@ Shows every photo PhotoExplorer has read so far as a thumbnail grid. Use the dro
 
 ![Library, showing only GR photos](docs/images/07-library.png)
 
-- It lists photos the app has read at least once (DRY_RUN runs count too). After organizing, it shows the copy or moved file at its new location.
+- It lists photos the app has read at least once (trial runs count too). After organizing, it shows the copy or moved file at its new location.
 - RAW thumbnails and previews are extracted directly from embedded JPEG previews, so they display quickly without needing extra Windows codecs.
 - Photos moved or deleted by other tools are hidden by default; check 見つからないファイルも表示 (Show missing files) to see them.
-- Export the currently filtered grid to CSV anytime via CSV 保存 (Export CSV).
+- Export the currently filtered grid to CSV anytime via その他 (More) → 一覧を CSV で保存 (Save list as CSV).
 - Thumbnails are saved after the first view, so they appear instantly next time. Clear them anytime with キャッシュ削除 (Clear cache).
 
 ### Statistics (統計)
@@ -127,21 +127,32 @@ Files with identical content are grouped together with thumbnails. A green frame
 | コピー後に中身を検証する (Verify after copying) | Re-reads each written file and compares hashes with the original |
 | 重複を探す (Find duplicates) | Turn off for a slightly faster run |
 | 前回の読み取り結果を再利用 (Reuse previous results) | Unchanged files reuse cached metadata, making repeat runs much faster |
-| MOVE 後に空になった入力フォルダを削除 (Clean empty source folders after MOVE) | Automatically removes subfolders under the input folder that become empty after moving (never deletes the input root itself) |
-| 同じフォルダ内でその場直接移動（In-place MOVE）を許可する (Allow in-place MOVE within the same folder) | Lets you MOVE with the same folder as both input and output. On the same drive, files are renamed with `File.Move` instead of copied, rebuilding the folder structure almost instantly (opt-in, at your own risk) |
+| 移動後に空になった入力フォルダを削除 (Clean empty source folders after a move) | Automatically removes subfolders under the input folder that become empty after moving (never deletes the input root itself) |
+| 同じフォルダ内でそのまま移動を許可する (Allow moving within the same folder) | Lets you move with the same folder as both input and output. On the same drive, files are renamed with `File.Move` instead of copied, rebuilding the folder structure almost instantly (opt-in, at your own risk) |
 | 高速直接移動 (Fast direct move) | When moving to another drive, skips the SHA-256 re-read verification and `fsync`, deleting the source once the sizes match (opt-in, at your own risk) |
 | 撮影日がないファイルをまとめる (Group files with no capture date) | Collects files without a capture date, such as scans, into a folder like `_NoDate`. When off, the file's own timestamp is used |
 | 詳細ログ (Verbose log) | Logs what was read from every single file, for when photos aren't sorted as expected |
+
+### Settings tab (設定)
+
+![Settings tab](docs/images/05-settings.png)
+
+![Dark theme](docs/images/09-library-dark.png)
+
+| Setting | What it does |
+|---|---|
 | カメラ・SD カードをつないだら知らせる (Notify when a camera or SD card is connected) | Shows a banner when it finds an SD card or USB drive with a `DCIM` folder, or a camera or phone connected directly over USB |
 | 確認せずに自動で取り込む (Import automatically) | Imports new photos as soon as the camera is connected |
 | 取り込み後、検証できた写真をカードから削除 (Delete verified photos from the card) | Deletes from the card only the photos whose SHA-256 matches the imported file (off by default) |
 | 閉じるボタンでタスクトレイに常駐する (Stay in the system tray when closed) | Closing the window keeps the app in the system tray, where it keeps watching for cameras. To quit, right-click the tray icon → 「終了」 (Exit) |
 | Windows の起動時にタスクトレイで起動する (Start with Windows) | Starts in the system tray, without a window, when you sign in |
 | 取り込んだ写真を作業用フォルダにもコピー (Also copy imports to a working folder) | Also keeps newly imported photos in a working folder, for example on an internal SSD. When the size limit (GB) is exceeded, the oldest imports are deleted first |
+| 配色 (Theme) | Follow Windows (default), Light or Dark |
+| 確認ダイアログ (Confirmation dialogs) | Choose whether to confirm before copying, before moving, and when closing during a run. Operations that cannot be undone are always confirmed |
 
 ### Importing from a camera (カメラからの取り込み)
 
-Insert an SD card into a card reader, or connect a camera or phone with a USB cable, and a banner appears at the top of the window (or a tray notification while the window is closed). Click 「取り込む」 (Import) to **COPY** the photos using your current destination, folder template and duplicate settings.
+Insert an SD card into a card reader, or connect a camera or phone with a USB cable, and a banner appears at the top of the window (or a tray notification while the window is closed). Click 「取り込む」 (Import) to **copy** the photos using your current destination, folder template and duplicate settings.
 
 - Sources are SD cards and USB drives with a `DCIM` folder at the root, and cameras or phones connected directly over USB (PTP / MTP).
 - Photos that were already imported are skipped next time, so only new photos come in each time you connect the card. Undoing an import makes those photos importable again.
@@ -186,7 +197,7 @@ Common combinations:
 
 ### Custom camera and lens names
 
-Under 詳細オプション (Advanced options), click カメラ名・レンズ名の置き換え設定を開く (Open camera/lens name mappings) to open `mappings.json` in Notepad. On the left, put the original name (a partial match works); on the right, the folder name you want. Save, and the next run uses it.
+In the 設定 (Settings) tab, click カメラ名・レンズ名の置き換え設定を開く (Open camera/lens name mappings) to open `mappings.json` in Notepad. On the left, put the original name (a partial match works); on the right, the folder name you want. Save, and the next run uses it.
 
 ```json
 {
@@ -207,17 +218,17 @@ Under 詳細オプション (Advanced options), click カメラ名・レンズ�
 - **Nothing is overwritten.** If a different file with the same name exists, a number is added, like `IMG_0001_001.JPG`.
 - **No double copies.** A file whose identical content already exists in the destination is skipped.
 - **Copies are verified.** Each written file is read back and checked against the original.
-- **Moves across drives are careful.** MOVE to another drive runs as copy → verify → delete original.
+- **Moves across drives are careful.** A move to another drive runs as copy → verify → delete original.
 - **Everything is recorded.** Operations are logged one by one, so even if a run is stopped or the PC crashes, everything done up to that point can be undone.
-- **Camera cards are handled with care.** Camera imports always COPY, and the optional card cleanup deletes only photos whose SHA-256 matches the imported file.
-- **Settings are checked first.** Problems such as the same folder for input and destination, template typos, or an unwritable destination are reported before anything runs. MOVE asks for confirmation.
+- **Camera cards are handled with care.** Camera imports always copy, and the optional card cleanup deletes only photos whose SHA-256 matches the imported file.
+- **Settings are checked first.** Problems such as the same folder for input and destination, template typos, or an unwritable destination are reported before anything runs. Moving asks for confirmation.
 
 ---
 
 ## FAQ
 
 **Camera names show as `Unknown`, or capture dates are wrong**
-ExifTool probably wasn't found. Check the ExifTool status under 詳細オプション (Advanced options). If that looks fine, turn on 詳細ログ (Verbose log) and run again: the log shows the Make / Model / date read from each file.
+ExifTool probably wasn't found. Check the ExifTool status in the 設定 (Settings) tab. If that looks fine, turn on 詳細ログ (Verbose log) and run again: the log shows the Make / Model / date read from each file.
 
 **City names show as `Unknown`**
 Either the photo has no GPS data or your ExifTool is older than 12.78.

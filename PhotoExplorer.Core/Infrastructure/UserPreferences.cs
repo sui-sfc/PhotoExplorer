@@ -51,7 +51,15 @@ public sealed class UserPreferences
     public double WindowWidth  { get; set; } = 1180;
     public double WindowHeight { get; set; } = 900;
     public bool WindowMaximized { get; set; }
-    public int SelectedTab     { get; set; }
+    /// <summary>最後に開いていたタブ（ライブラリ / 整理・取り込み / 統計 / 設定 / ヘルプ）。並びが違う v2.5 以前の SelectedTab とは別の名前にする</summary>
+    public int MainTab         { get; set; } = 1;
+    public ThemeChoice Theme   { get; set; }
+
+    // 確認ダイアログ
+    public bool ConfirmBeforeCopy { get; set; } = true;
+    /// <summary>MOVE・重複のごみ箱送りの前に確認する</summary>
+    public bool ConfirmBeforeDestructiveOperation { get; set; } = true;
+    public bool ConfirmOnExitWhileRunning { get; set; } = true;
     /// <summary>ライブラリ右側（プレビュー）の幅</summary>
     public double LibraryPreviewWidth { get; set; } = 340;
 

@@ -44,15 +44,15 @@ public sealed class StatisticsViewModel : ViewModelBase
     public void Update(ScanStatistics stats)
     {
         _stats = stats;
-        CameraChart      = BarItem.Build(stats.CameraBreakdown,      "#2563EB");
-        LensChart        = BarItem.Build(stats.LensBreakdown,        "#0891B2");
-        FocalLengthChart = BarItem.Build(stats.FocalLengthBreakdown, "#0D9488");
-        IsoChart         = BarItem.Build(stats.IsoBreakdown,         "#6366F1");
-        ExtChart         = BarItem.Build(stats.ExtBreakdown,         "#16A34A");
-        MonthlyChart     = BarItem.Build(stats.MonthlyBreakdown,     "#7C3AED");
-        LocationChart    = BarItem.Build(stats.LocationBreakdown,    "#DB2777");
-        HourChart        = BarItem.Build(stats.HourBreakdown,        "#EA580C");
-        WeekdayChart     = BarItem.Build(stats.WeekdayBreakdown,     "#CA8A04");
+        CameraChart      = BarItem.Build(stats.CameraBreakdown);
+        LensChart        = BarItem.Build(stats.LensBreakdown);
+        FocalLengthChart = BarItem.Build(stats.FocalLengthBreakdown);
+        IsoChart         = BarItem.Build(stats.IsoBreakdown);
+        ExtChart         = BarItem.Build(stats.ExtBreakdown);
+        MonthlyChart     = BarItem.Build(stats.MonthlyBreakdown);
+        LocationChart    = BarItem.Build(stats.LocationBreakdown);
+        HourChart        = BarItem.Build(stats.HourBreakdown);
+        WeekdayChart     = BarItem.Build(stats.WeekdayBreakdown);
 
         OnPropertiesChanged(nameof(TotalFiles), nameof(TotalSize), nameof(JpegCount), nameof(RawCount),
             nameof(HeifVideoCount), nameof(WithGps), nameof(DateRange), nameof(CameraChart), nameof(LensChart),
@@ -67,7 +67,7 @@ public sealed class StatisticsViewModel : ViewModelBase
         foreach (var r in repo.LoadHistory())
             History.Add(new RunHistoryViewModel(r));
 
-        CameraTotalsChart = BarItem.Build(repo.LoadCameraTotals(), "#475569");
+        CameraTotalsChart = BarItem.Build(repo.LoadCameraTotals());
         OnPropertiesChanged(nameof(CameraTotalsChart), nameof(HasCameraTotals));
     }
 }
@@ -81,9 +81,9 @@ public sealed class RunHistoryViewModel
     public string RunAt     => Record.RunAt.ToString("yyyy/MM/dd HH:mm");
     public string Mode      => Record.Mode switch
     {
-        "DryRun" => "DRY_RUN",
-        "Copy"   => "COPY",
-        "Move"   => "MOVE",
+        "DryRun" => "お試し",
+        "Copy"   => "コピー",
+        "Move"   => "移動",
         "" => "—",
         var m => m,
     };

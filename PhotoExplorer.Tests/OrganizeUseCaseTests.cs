@@ -91,7 +91,7 @@ public class OrganizeUseCaseTests
 
         Assert.Equal(("RICOH_GR_IIIx", 3), r.Statistics.CameraBreakdown[0]);
         Assert.Equal(2, r.Statistics.HourBreakdown.Single(x => x.Label == "9").Count); // 重複コピーも同時刻
-        Assert.Contains(r.Log, l => l.Message.Contains("DRY_RUN"));
+        Assert.Contains(r.Log, l => l.Message.Contains("お試し"));
     }
 
     [ExifToolFact]
@@ -182,7 +182,7 @@ public class OrganizeUseCaseTests
         Assert.Equal(2, res.TotalProcessed); // 未整理の 2 枚のみ移動
         Assert.Equal(1, res.TotalSkipped);   // 既に所定位置の 1 枚はスキップ
         Assert.Equal(0, res.TotalErrors);
-        Assert.Contains(res.Log, l => l.Message.Contains("その場直接移動"));
+        Assert.Contains(res.Log, l => l.Message.Contains("そのまま移動"));
 
         // 未整理の写真が同じルート内の正しい構成へ移動され、空フォルダが片付いていること
         var destDir = Path.Combine(root, "2024", "07", "RICOH_GR_IIIx");

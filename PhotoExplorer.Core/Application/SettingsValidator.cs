@@ -26,7 +26,7 @@ public static class SettingsValidator
 
         bool hasOutput = !string.IsNullOrWhiteSpace(s.OutputDirectory);
         if (writes && !hasOutput)
-            errors.Add("COPY / MOVE では出力フォルダを指定してください。");
+            errors.Add("コピーや移動をするには、出力フォルダを指定してください。");
 
         if (hasOutput && !string.IsNullOrWhiteSpace(s.InputDirectory) && !IsRooted(s.OutputDirectory))
             errors.Add("出力フォルダはドライブ名から始まるフルパスで指定してください。");
@@ -36,9 +36,9 @@ public static class SettingsValidator
             if (PathUtil.PathEquals(s.InputDirectory, s.OutputDirectory))
             {
                 if (s.Mode == OperationMode.Move && s.AllowInPlaceMove)
-                    warnings.Add("入力フォルダと出力フォルダが同じです（その場直接移動モードでフォルダ構成を再構築します）。");
+                    warnings.Add("入力フォルダと出力フォルダが同じです（そのまま移動モードでフォルダ構成を再構築します）。");
                 else if (writes)
-                    errors.Add("入力フォルダと出力フォルダが同じです。別のフォルダを指定するか、オプションで「同じフォルダ内でその場直接移動を許可する」をオンにしてください。");
+                    errors.Add("入力フォルダと出力フォルダが同じです。別のフォルダを指定するか、オプションで「同じフォルダ内でそのまま移動を許可する」をオンにしてください。");
                 else
                     warnings.Add("入力フォルダと出力フォルダが同じです。");
             }

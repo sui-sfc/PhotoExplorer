@@ -54,7 +54,11 @@ public sealed class LibraryViewModel : ViewModelBase
 
     public string Status { get => _status; private set => SetField(ref _status, value); }
 
-    public bool HasPhotos => _all.Count > 0;
+    /// <summary>読み込んだが、写真の記録が 1 件もない（最初の案内を出す）</summary>
+    public bool IsEmptyLibrary => _loaded && _all.Count == 0;
+
+    /// <summary>写真はあるが、条件に合うものがない</summary>
+    public bool HasNoMatches => _loaded && _all.Count > 0 && _filtered.Count == 0;
 
     /// <summary>初めてタブを開いたときに読み込む</summary>
     public Task EnsureLoadedAsync() => _loaded ? Task.CompletedTask : ReloadAsync();
@@ -81,7 +85,7 @@ public sealed class LibraryViewModel : ViewModelBase
         finally
         {
             IsLoading = false;
-            OnPropertyChanged(nameof(HasPhotos));
+            OnPropertiesChanged(nameof(IsEmptyLibrary), nameof(HasNoMatches));
         }
     }
 
@@ -135,6 +139,16 @@ public sealed class LibraryViewModel : ViewModelBase
     public string Search          { get => _search;   set { if (SetField(ref _search, value ?? "")) Apply(); } }
     public bool IncludeMissing    { get => _includeMissing;    set { if (SetField(ref _includeMissing, value)) { RefreshFacets(); Apply(); } } }
     public bool IncludeDuplicates { get => _includeDuplicates; set { if (SetField(ref _includeDuplicates, value)) { RefreshFacets(); Apply(); } } }
+
+    /// <summary>「絞り込み」の中で効いている条件の数（検索欄は常に見えているので数えない）</summary>
+    private int ActiveFilterCount => new[]
+    {
+        _camera?.Value != null, _lens?.Value != null, _location?.Value != null, _kind?.Value != null,
+        _rating is { Value: not "0" }, _from != null || _to != null, _includeMissing, _includeDuplicates,
+    }.Count(on => on);
+
+    public string FilterButtonText => ActiveFilterCount is > 0 and var n ? $"絞り込み（{n}）" : "絞り込み";
+    public bool HasActiveFilter => ActiveFilterCount > 0 || _search.Length > 0;
 
     private void RefreshFacets()
     {
@@ -218,13 +232,16 @@ public sealed class LibraryViewModel : ViewModelBase
             IncludeDuplicates = _includeDuplicates,
             Sort = _sort,
         };
+        OnPropertiesChanged(nameof(FilterButtonText), nameof(HasActiveFilter));
         _filtered = LibraryService.Filter(_all, criteria).Select(p => new LibraryItemViewModel(p, this)).ToList();
         BuildRows();
 
         int missing = _all.Count(p => !p.Exists);
         Status = _all.Count == 0
-            ? "まだ写真の記録がありません。「実行ログ」タブで一度整理（DRY_RUN でも可）すると、ここに並びます。"
+            ? ""
             : $"{_filtered.Count:N0} 枚 / 全 {_all.Count:N0} 枚" + (missing > 0 && !_includeMissing ? $"（見つからないファイル {missing:N0} 件は非表示）" : "");
+
+        OnPropertiesChanged(nameof(IsEmptyLibrary), nameof(HasNoMatches));
 
         if (_selected != null && !_filtered.Any(i => i.Path == _selected.Path)) Selected = null;
     }
@@ -376,8 +393,8 @@ public sealed class LibraryViewModel : ViewModelBase
     private void ClearCache()
     {
         var size = FileSizeConverter.Format(ThumbnailLoader.DiskCacheBytes());
-        if (!Dialogs.Confirm($"保存してあるサムネイル（{size}）を削除します。\n次に表示するときに作り直します（写真そのものは消えません）。\n\n続けますか？",
-                "サムネイルのキャッシュを削除"))
+        if (!Dialogs.Confirm($"保存してあるサムネイル（{size}）を削除します。\n次に表示するときに作り直します（写真そのものは消えません）。",
+                "サムネイルのキャッシュを削除", action: "削除する"))
             return;
         try
         {
