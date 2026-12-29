@@ -21,7 +21,7 @@ public static class DiskSpace
         freeBytes ??= GetFreeBytes;
         var shortages = plan
             .Where(t => !(t.Move && PathUtil.SameVolume(t.Source, t.Destination)))
-            .GroupBy(t => Path.GetPathRoot(Path.GetFullPath(t.Destination)) ?? "", StringComparer.OrdinalIgnoreCase)
+            .GroupBy(t => PathUtil.VolumeRoot(t.Destination), StringComparer.OrdinalIgnoreCase)
             .Select(g => (Root: g.Key, Free: freeBytes(g.First().Destination), Files: g))
             .Where(x => x.Free.HasValue)
             // 出力先を 1 件ずつ見るのは、全部書くと足りないときだけにする

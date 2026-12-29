@@ -2,9 +2,6 @@ using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
-using System.Windows.Data;
-using System.Windows.Shell;
-using System.Windows.Threading;
 using PhotoExplorer.Application;
 using PhotoExplorer.Domain;
 using PhotoExplorer.Domain.Entities;
@@ -318,7 +315,7 @@ public sealed class MainViewModel : ViewModelBase
     /// <summary>ウィンドウを閉じてもタスクトレイに常駐してカメラの接続を待つ</summary>
     public bool MinimizeToTray { get => _prefs.MinimizeToTray; set { if (_prefs.MinimizeToTray != value) { _prefs.MinimizeToTray = value; Saved(); } } }
 
-    /// <summary>Windows のサインイン時にタスクトレイで起動する</summary>
+    /// <summary>サインイン（ログイン）時に、ウィンドウを出さずに起動する</summary>
     public bool StartWithWindows
     {
         get => StartupRegistration.IsEnabled;
@@ -462,7 +459,7 @@ public sealed class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(ShowExifToolWarning));
         ExifToolStatus = version != null
             ? $"exiftool {version} を使用（{path}）"
-            : $"exiftool が見つかりません（{path}）。exiftool.org から Windows 版を入手し、Resources フォルダに入れてください。";
+            : $"exiftool が見つかりません（{path}）。{ExifToolLocator.InstallHint}";
     }
 
     // ===================== 実行状態 =====================
@@ -620,7 +617,7 @@ public sealed class MainViewModel : ViewModelBase
             if (DuplicateGroups.Count == 0) return "";
             var extra = DuplicateGroups.Sum(g => g.Files.Count(f => !f.IsKept));
             var bytes = DuplicateGroups.Sum(g => g.WastedBytes);
-            return $"{DuplicateGroups.Count:N0} グループ / 余分なファイル {extra:N0} 件（{FileSizeConverter.Format(bytes)} 削減できます）";
+            return $"{DuplicateGroups.Count:N0} グループ / 余分なファイル {extra:N0} 件（{ByteSize.Format(bytes)} 削減できます）";
         }
     }
 
@@ -707,7 +704,7 @@ public sealed class MainViewModel : ViewModelBase
                     "exiftool が見つかりません。\n" +
                     "JPEG や標準 RAW は内蔵の高速リーダーで撮影日・カメラ名を読み取れますが、\n" +
                     "HEIC・CR3・動画の読み取りや GPS からの都市名変換（{city} 等）には exiftool が必要です。\n\n" +
-                    $"exiftool は {ExifToolDownloadUrl} から Windows 版を入手し、次のフォルダに入れると使えます:\n{ResourcesDirectory}\n\n" +
+                    $"{ExifToolLocator.InstallHint}\n{ExifToolDownloadUrl}\n\n" +
                     "このまま続けますか？",
                     "exiftool が見つかりません", warning: true))
                 return;
@@ -814,7 +811,7 @@ public sealed class MainViewModel : ViewModelBase
             OnPropertiesChanged(nameof(ProgressFraction), nameof(ProgressPercentText));
             try { Statistics.LoadHistory(_history); } catch { }
             _ = Library.ReloadIfLoadedAsync();
-            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+            CommandManager.InvalidateRequerySuggested();
         }
     }
 
@@ -847,7 +844,7 @@ public sealed class MainViewModel : ViewModelBase
         {
             if (!SetField(ref _pendingCamera, value)) return;
             OnPropertyChanged(nameof(HasPendingCamera));
-            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+            CommandManager.InvalidateRequerySuggested();
         }
     }
     public bool HasPendingCamera => _pendingCamera != null;
@@ -964,7 +961,7 @@ public sealed class MainViewModel : ViewModelBase
     {
         _pendingWorkingCopy = pending;
         OnPropertyChanged(nameof(HasPendingWorkingCopy));
-        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+        CommandManager.InvalidateRequerySuggested();
     }
 
     /// <summary>取り込みで新しく入った写真を作業用フォルダにもコピーする（失敗しても取り込み自体は成功のまま）</summary>
@@ -1081,7 +1078,7 @@ public sealed class MainViewModel : ViewModelBase
             _cts = null;
             OnPropertiesChanged(nameof(ProgressFraction), nameof(ProgressPercentText));
             RefreshWorkingCopyUsage();
-            System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+            CommandManager.InvalidateRequerySuggested();
         }
     }
 
@@ -1243,8 +1240,8 @@ public sealed class MainViewModel : ViewModelBase
         if (files.Count == 0) return;
         var bytes = files.Sum(f => f.Asset.FileSize);
         var message = files.Count == 1
-            ? $"このファイルを Windows のごみ箱へ送ります。\n\n{files[0].CurrentPath}\n\n（同じ内容のファイルは残ります）"
-            : $"重複している {files.Count:N0} 件（{FileSizeConverter.Format(bytes)}）を Windows のごみ箱へ送ります。\n各グループで「残す」のファイルはそのまま残ります。";
+            ? $"このファイルを{PlatformText.RecycleBin}へ送ります。\n\n{files[0].CurrentPath}\n\n（同じ内容のファイルは残ります）"
+            : $"重複している {files.Count:N0} 件（{ByteSize.Format(bytes)}）を{PlatformText.RecycleBin}へ送ります。\n各グループで「残す」のファイルはそのまま残ります。";
         if (ConfirmBeforeDestructiveOperation && !Dialogs.Confirm(message, "ごみ箱へ送りますか？", action: "ごみ箱へ送る")) return;
 
         int ok = 0;
@@ -1309,9 +1306,9 @@ public sealed class MainViewModel : ViewModelBase
         try
         {
             Shell.OpenInNotepad(MappingConfig.DefaultPath);
-            StatusMessage = "名前の置き換え設定をメモ帳で開きました。保存すると次の実行から反映されます。";
+            StatusMessage = $"名前の置き換え設定を{PlatformText.TextEditor}で開きました。保存すると次の実行から反映されます。";
         }
-        catch (Exception ex) { Dialogs.Error($"メモ帳を開けませんでした:\n{ex.Message}\n\n{MappingConfig.DefaultPath}"); }
+        catch (Exception ex) { Dialogs.Error($"{PlatformText.TextEditor}を開けませんでした:\n{ex.Message}\n\n{MappingConfig.DefaultPath}"); }
     }
 
     private static string? PathOf(object? p) => p switch

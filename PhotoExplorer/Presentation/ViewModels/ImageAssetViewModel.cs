@@ -1,6 +1,5 @@
 using PhotoExplorer.Domain.Entities;
 using PhotoExplorer.Domain.Enums;
-using PhotoExplorer.Presentation.Converters;
 
 namespace PhotoExplorer.Presentation.ViewModels;
 
@@ -15,7 +14,7 @@ public sealed class ImageAssetViewModel
     public string SourcePath => Asset.SourcePath;
     public string? OutputPath => Asset.OutputPath;
     public long FileSize => Asset.FileSize;
-    public string FileSizeText => FileSizeConverter.Format(Asset.FileSize);
+    public string FileSizeText => ByteSize.Format(Asset.FileSize);
     public AssetStatus Status => Asset.Status;
     public string StatusDisplay => StatusText(Asset.Status);
     public string? Message => Asset.ErrorMessage;

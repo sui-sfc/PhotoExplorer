@@ -72,7 +72,10 @@ public sealed class DriveCameraSourceProvider : ICameraSourceProvider
             .FirstOrDefault(d => string.Equals(Path.GetFileName(d), "DCIM", StringComparison.OrdinalIgnoreCase));
     }
 
-    private static IEnumerable<DriveEntry> SystemDrives()
+    private static IEnumerable<DriveEntry> SystemDrives() =>
+        OperatingSystem.IsMacOS() ? MacVolumes.List() : DotNetDrives();
+
+    private static IEnumerable<DriveEntry> DotNetDrives()
     {
         foreach (var d in DriveInfo.GetDrives())
         {

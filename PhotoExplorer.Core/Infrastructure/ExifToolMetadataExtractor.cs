@@ -409,7 +409,20 @@ public static class ExifToolLocator
         : ["exiftool"];
 
     /// <summary>
-    /// 指定パス → アプリ同梱の Resources フォルダ → PATH の順で探す。
+    /// Finder から起動した macOS アプリの PATH には Homebrew などの場所が入らないので、決まった場所も探す
+    /// （/opt/homebrew … Apple シリコンの Homebrew、/usr/local … exiftool.org の pkg と Intel の Homebrew、/opt/local … MacPorts）
+    /// </summary>
+    private static readonly string[] SystemDirectories = OperatingSystem.IsMacOS()
+        ? ["/opt/homebrew/bin", "/usr/local/bin", "/opt/local/bin"]
+        : [];
+
+    /// <summary>見つからないときに画面へ出す、入手方法の案内</summary>
+    public static string InstallHint => OperatingSystem.IsMacOS()
+        ? "exiftool.org の macOS 用パッケージ（pkg）を入れるか、ターミナルで「brew install exiftool」を実行してから「再確認」を押してください。"
+        : "exiftool.org から Windows 版を入手し、Resources フォルダに入れてから「再確認」を押してください。";
+
+    /// <summary>
+    /// 指定パス → アプリ同梱の Resources フォルダ →（macOS）Homebrew などの場所 → PATH の順で探す。
     /// </summary>
     public static string Resolve(string? configuredPath)
     {
@@ -428,7 +441,7 @@ public static class ExifToolLocator
         }
 
         var baseDir = AppContext.BaseDirectory;
-        foreach (var dir in new[] { Path.Combine(baseDir, "Resources"), baseDir })
+        foreach (var dir in (string[])[Path.Combine(baseDir, "Resources"), baseDir, .. SystemDirectories])
             foreach (var name in CandidateNames)
             {
                 var candidate = Path.Combine(dir, name);

@@ -1,8 +1,5 @@
 using System.Collections.ObjectModel;
-using System.Windows.Media;
-using System.Windows.Threading;
 using PhotoExplorer.Domain.Entities;
-using PhotoExplorer.Presentation.Converters;
 using PhotoExplorer.Presentation.Services;
 
 namespace PhotoExplorer.Presentation.ViewModels;
@@ -21,7 +18,7 @@ public sealed class DuplicateGroupViewModel
     public long WastedBytes => Files.Where(f => !f.IsKept).Sum(f => f.Asset.FileSize);
 
     public string Summary =>
-        $"{Files.FirstOrDefault()?.FileName}  —  同じ内容のファイル {Files.Count} 件（{FileSizeConverter.Format(Files.FirstOrDefault()?.Asset.FileSize ?? 0)} ずつ）";
+        $"{Files.FirstOrDefault()?.FileName}  —  同じ内容のファイル {Files.Count} 件（{ByteSize.Format(Files.FirstOrDefault()?.Asset.FileSize ?? 0)} ずつ）";
 
     /// <summary>グループ内で「残す」ファイルを切り替える</summary>
     public void SetKept(DuplicateFileViewModel chosen)
@@ -61,7 +58,7 @@ public sealed class DuplicateFileViewModel : ViewModelBase
     {
         get
         {
-            var parts = new List<string> { FileSizeConverter.Format(Asset.FileSize) };
+            var parts = new List<string> { ByteSize.Format(Asset.FileSize) };
             if (Asset.Exif?.ImageWidth is int w && Asset.Exif?.ImageHeight is int h) parts.Add($"{w}×{h}");
             parts.Add(Asset.BestDate.ToString("yyyy/MM/dd HH:mm"));
             return string.Join("  ・  ", parts);
@@ -106,10 +103,10 @@ public sealed class DuplicateFileViewModel : ViewModelBase
     {
         var img = await ThumbnailLoader.LoadAsync(CurrentPath);
         if (img == null) return;
-        _ = WpfApplication.Current?.Dispatcher.InvokeAsync(() =>
+        UiThread.PostBackground(() =>
         {
             _thumbnail = img;
             OnPropertyChanged(nameof(Thumbnail));
-        }, DispatcherPriority.Background);
+        });
     }
 }

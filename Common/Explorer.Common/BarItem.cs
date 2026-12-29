@@ -1,4 +1,4 @@
-namespace Explorer.Common.Wpf;
+namespace Explorer.Common;
 
 /// <summary>棒グラフの1本</summary>
 public sealed class BarItem
