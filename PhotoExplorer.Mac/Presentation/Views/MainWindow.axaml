@@ -438,7 +438,7 @@
                         <TextBlock Text="整理・取り込み"/>
                     </StackPanel>
                 </TabItem.Header>
-                <DockPanel>
+                <DockPanel x:Name="OrganizePanel">
                 <!-- ======================= 設定 ======================= -->
                 <Border DockPanel.Dock="Top" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
                         BorderThickness="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,8">
@@ -448,7 +448,8 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
 
-                        <Grid IsEnabled="{Binding IsIdle}">
+                        <ScrollViewer x:Name="SettingsScroll">
+                        <Grid IsEnabled="{Binding IsIdle}" Margin="0,0,10,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
@@ -519,7 +520,6 @@
                             </StackPanel>
                             <!-- 詳細オプション -->
                             <Expander x:Name="OptionsExpander" Grid.Row="6" Grid.ColumnSpan="3" Header="詳細オプション" Margin="0,6,0,0">
-                                <ScrollViewer x:Name="OptionsScroll" VerticalScrollBarVisibility="Auto">
                                 <StackPanel Margin="4,6,12,0">
                                     <TextBlock Text="対象にする写真" Classes="OptionHeader" Margin="0,0,0,4"/>
                                     <WrapPanel Margin="0,2">
@@ -592,9 +592,9 @@
                                         <TextBlock Text="多いほど速くなります。HDD や NAS では 2〜4 がおすすめです。" Classes="Hint" VerticalAlignment="Center"/>
                                     </WrapPanel>
                                 </StackPanel>
-                                </ScrollViewer>
                             </Expander>
                         </Grid>
+                        </ScrollViewer>
 
                         <!-- 操作ボタン -->
                         <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Top">
@@ -694,7 +694,7 @@
                                 <ListBox AutomationProperties.Name="実行ログ" x:Name="LogListBox" Classes="Dense" Background="Transparent" BorderThickness="1" ItemsSource="{Binding LogView}"
                                          FontFamily="{StaticResource Mono}" FontSize="12"
                                          BorderBrush="{DynamicResource BorderBrush}"
-                                         ScrollViewer.HorizontalScrollBarVisibility="Auto">
+                                         ScrollViewer.HorizontalScrollBarVisibility="Auto" Padding="0,0,0,14">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate DataType="common:LogEntry">
                                             <StackPanel Orientation="Horizontal">

@@ -46,6 +46,7 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\TrayIcon.png" />
+    <InternalsVisibleTo Include="PhotoExplorer.Mac.Tests" />
   </ItemGroup>
 
 </Project>

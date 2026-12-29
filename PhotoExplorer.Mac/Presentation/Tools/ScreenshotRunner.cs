@@ -6,6 +6,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using PhotoExplorer.Infrastructure;
 using PhotoExplorer.Presentation.ViewModels;
 using PhotoExplorer.Presentation.Views;
@@ -101,6 +102,15 @@ internal static class ScreenshotRunner
             window.OptionsExpander.IsExpanded = true;
             await Settle(800);
             Save(window, outputDir, "mac-09-options-dark");
+            window.OrganizeTabs.SelectedItem = window.LogSubTab;
+            await Settle(800);
+            Check(window.LogListBox.Bounds.Height >= 100, "詳細オプションを開くと実行ログが隠れます");
+            var logScroll = window.LogListBox.GetVisualDescendants().OfType<ScrollViewer>().First();
+            Check(logScroll.Offset.Y + logScroll.Viewport.Height >= logScroll.Extent.Height - 16, "自動スクロールでログの最後の行まで進みません");
+            window.Height = window.MinHeight;
+            await Settle(800);
+            Save(window, outputDir, "mac-11-small");
+            Check(window.LogListBox.Bounds.Height >= 100, "いちばん小さいウィンドウで実行ログが隠れます");
             Console.WriteLine($"スクリーンショットを保存しました: {outputDir}");
         }
         catch (Exception ex)
@@ -188,7 +198,7 @@ internal static class ScreenshotRunner
     // ===================== デモ写真の生成 =====================
 
     /// <returns>重複を除いた枚数</returns>
-    private static int CreateDemoPhotos(string root)
+    internal static int CreateDemoPhotos(string root)
     {
         var random = new Random(20240715);
         var exif = new List<string>();
