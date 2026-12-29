@@ -47,8 +47,32 @@ public static partial class MacNative
         if (!OperatingSystem.IsMacOS()) return false;
         nint data;
         fixed (byte* p = image) data = CFDataCreate(0, p, image.Length);
-        try { return WriteThumbnail(CGImageSourceCreateWithData(data, 0), jpegPath, maxPixel, orientation); }
+        try { if (!WriteThumbnail(CGImageSourceCreateWithData(data, 0), jpegPath, maxPixel, orientation)) return false; }
         finally { CFRelease(data); }
+        // 向きを書き込んだだけでは表示側が回してくれないので、もう一度通して画素の並びから直す
+        return orientation is 0 or 1 || CreateThumbnail(jpegPath, jpegPath, maxPixel);
+    }
+
+    /// <summary>画像に書かれている EXIF の向き（1〜8）。読めなければ 1</summary>
+    public static int ReadOrientation(string path)
+    {
+        if (!OperatingSystem.IsMacOS()) return 1;
+        nint source = 0, properties = 0;
+        FileUrl(path, out var url);
+        try
+        {
+            source = CGImageSourceCreateWithURL(url, 0);
+            if (source != 0) properties = CGImageSourceCopyPropertiesAtIndex(source, 0, 0);
+            if (properties == 0) return 1;
+            var number = CFDictionaryGetValue(properties, Constant(ImageIO, "kCGImagePropertyOrientation"));
+            return number != 0 && CFNumberGetValue(number, 3, out var value) != 0 && value is >= 1 and <= 8 ? value : 1;
+        }
+        finally
+        {
+            CFRelease(properties);
+            CFRelease(source);
+            CFRelease(url);
+        }
     }
 
     private static bool WriteThumbnail(nint source, string jpegPath, int maxPixel, int orientation)
@@ -145,6 +169,10 @@ public static partial class MacNative
     [LibraryImport(CoreFoundation)] private static partial void CFDictionarySetValue(nint dictionary, nint key, nint value);
 
     [LibraryImport(ImageIO)] private static partial nint CGImageSourceCreateWithURL(nint url, nint options);
+    [LibraryImport(CoreFoundation)] private static partial nint CFDictionaryGetValue(nint dictionary, nint key);
+    [LibraryImport(CoreFoundation)] private static partial byte CFNumberGetValue(nint number, nint type, out int value);
+
+    [LibraryImport(ImageIO)] private static partial nint CGImageSourceCopyPropertiesAtIndex(nint source, nint index, nint options);
     [LibraryImport(ImageIO)] private static partial nint CGImageSourceCreateWithData(nint data, nint options);
     [LibraryImport(ImageIO)] private static partial nint CGImageSourceCreateThumbnailAtIndex(nint source, nint index, nint options);
     [LibraryImport(ImageIO)] private static partial nint CGImageDestinationCreateWithURL(nint url, nint type, nint count, nint options);

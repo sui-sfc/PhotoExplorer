@@ -96,6 +96,7 @@ public sealed class MainViewModel : ViewModelBase
         OpenLicenseCommand     = new RelayCommand(p =>
         {
             var path = Path.Combine(AppContext.BaseDirectory, p as string ?? "LICENSE");
+            if (OperatingSystem.IsMacOS()) path = Path.Combine(AppContext.BaseDirectory, "..", "Resources", Path.GetFileName(path)); // .app の中の置き場所
             if (File.Exists(path)) Shell.OpenInNotepad(path);
             else Shell.OpenUrl("https://github.com/sui-sfc/PhotoExplorer/blob/HEAD/" + (p as string ?? "LICENSE"));
         });

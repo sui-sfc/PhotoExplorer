@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\PhotoExplorer.Core\PhotoExplorer.Core.csproj" />
+    <ProjectReference Include="..\Common\Explorer.Common.Mac\Explorer.Common.Mac.csproj" />
   </ItemGroup>
 
   <!--
