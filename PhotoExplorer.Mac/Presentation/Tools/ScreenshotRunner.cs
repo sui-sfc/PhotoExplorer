@@ -120,17 +120,25 @@ internal static class ScreenshotRunner
     /// <summary>ダイアログは「閉じるまで戻らない」仕組みを自前で作っているので、本当に開いて閉じられるかを確かめる</summary>
     private static async Task CheckDialog(IClassicDesktopStyleApplicationLifetime desktop, string outputDir)
     {
-        DispatcherTimer.RunOnce(() =>
+        // 起動直後の遅い Mac でもダイアログより先に動かないよう、開いたのを確かめてから閉じる。
+        // Avalonia のタイマーの中の例外はどこにも届かずに消えるので、自分で受け取る
+        Exception? error = null;
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        timer.Tick += (_, _) =>
         {
-            var dialog = desktop.Windows.OfType<ConfirmDialog>().Single();
+            if (desktop.Windows.OfType<ConfirmDialog>().FirstOrDefault() is not { IsVisible: true } dialog) return;
+            timer.Stop();
             Log("確認ダイアログを撮影して閉じる");
-            Save(dialog, outputDir, "mac-10-confirm");
+            try { Save(dialog, outputDir, "mac-10-confirm"); }
+            catch (Exception ex) { error = ex; }
             dialog.Close();
-        }, TimeSpan.FromSeconds(1.5));
+        };
+        timer.Start();
         await Settle(200);
         Log("確認ダイアログを開く");
         Check(!Dialogs.Confirm("写真を保存先へ移動します。元の場所からはなくなります。\n\n実行後でも「元に戻す」で取り消せます。", "移動しますか？", warning: true, action: "移動する"),
             "キャンセルしたのに実行する扱いになりました");
+        if (error != null) throw new InvalidOperationException("ダイアログを撮影できませんでした", error);
     }
 
     private static readonly Stopwatch Clock = Stopwatch.StartNew();
