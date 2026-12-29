@@ -19,6 +19,8 @@ public class MacTests
     [Theory]
     [InlineData("<key>RemovableMedia</key><true/>", true)]
     [InlineData("<key>Ejectable</key><true/><key>RemovableMedia</key><false/>", false)] // 外付け SSD
+    [InlineData("<key>BusProtocol</key><string>Secure Digital</string><key>RemovableMedia</key><true/>", true)]
+    [InlineData("<key>BusProtocol</key><string>Disk Image</string><key>RemovableMedia</key><true/>", false)] // 開いた .dmg
     [InlineData("", false)]
     public void RemovableMedia_IsReadFromDiskutil(string keys, bool expected) =>
         Assert.Equal(expected, MacVolumes.IsRemovableMedia(

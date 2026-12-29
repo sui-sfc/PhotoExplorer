@@ -42,14 +42,16 @@ public static class MacVolumes
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { return false; }
     }
 
-    /// <summary>diskutil info -plist の結果で、取り外せるメディア（SD カードなど）か。外付けの SSD / HDD は含まない</summary>
+    /// <summary>diskutil info -plist の結果で、取り外せるメディア（SD カードなど）か。外付けの SSD / HDD と、開いたディスクイメージ（.dmg）は含まない</summary>
     public static bool IsRemovableMedia(string plist)
     {
         try
         {
             using var reader = XmlReader.Create(new StringReader(plist), new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore });
-            return XDocument.Load(reader).Descendants("key")
-                .FirstOrDefault(k => k.Value == "RemovableMedia")?.ElementsAfterSelf().FirstOrDefault()?.Name.LocalName == "true";
+            var keys = XDocument.Load(reader).Descendants("key").ToList();
+            XElement? ValueOf(string key) => keys.FirstOrDefault(k => k.Value == key)?.ElementsAfterSelf().FirstOrDefault();
+            // macOS はディスクイメージも「取り外せるメディア」と答える
+            return ValueOf("RemovableMedia")?.Name.LocalName == "true" && ValueOf("BusProtocol")?.Value != "Disk Image";
         }
         catch (XmlException) { return false; }
     }
