@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Explorer.Common.Mac", "Comm
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhotoExplorer.Mac", "PhotoExplorer.Mac\PhotoExplorer.Mac.csproj", "{48B94723-81AF-4ABC-81F0-2167230FD152}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhotoExplorer.Mac.Tests", "PhotoExplorer.Mac.Tests\PhotoExplorer.Mac.Tests.csproj", "{D19606CC-C937-49B7-835D-A5876578230E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -113,6 +115,18 @@ Global
 		{48B94723-81AF-4ABC-81F0-2167230FD152}.Release|x64.Build.0 = Release|Any CPU
 		{48B94723-81AF-4ABC-81F0-2167230FD152}.Release|x86.ActiveCfg = Release|Any CPU
 		{48B94723-81AF-4ABC-81F0-2167230FD152}.Release|x86.Build.0 = Release|Any CPU
+		{D19606CC-C937-49B7-835D-A5876578230E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D19606CC-C937-49B7-835D-A5876578230E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D19606CC-C937-49B7-835D-A5876578230E}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{D19606CC-C937-49B7-835D-A5876578230E}.Debug|x64.Build.0 = Debug|Any CPU
+		{D19606CC-C937-49B7-835D-A5876578230E}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{D19606CC-C937-49B7-835D-A5876578230E}.Debug|x86.Build.0 = Debug|Any CPU
+		{D19606CC-C937-49B7-835D-A5876578230E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D19606CC-C937-49B7-835D-A5876578230E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D19606CC-C937-49B7-835D-A5876578230E}.Release|x64.ActiveCfg = Release|Any CPU
+		{D19606CC-C937-49B7-835D-A5876578230E}.Release|x64.Build.0 = Release|Any CPU
+		{D19606CC-C937-49B7-835D-A5876578230E}.Release|x86.ActiveCfg = Release|Any CPU
+		{D19606CC-C937-49B7-835D-A5876578230E}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

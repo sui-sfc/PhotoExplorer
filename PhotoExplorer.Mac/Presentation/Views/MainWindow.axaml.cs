@@ -5,6 +5,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using PhotoExplorer.Presentation.ViewModels;
 
@@ -25,13 +26,18 @@ public partial class MainWindow : Window
         _vm = viewModel;
         DataContext = viewModel;
         InitializeComponent();
-        // 詳細オプションを開いても、下の進捗と一覧が隠れない高さにする（入りきらない分はスクロール）
-        SizeChanged += (_, e) => OptionsScroll.MaxHeight = Math.Max(140, e.NewSize.Height - 700);
+        // 詳細オプションを開いたときや小さな画面でも下の進捗と一覧が隠れないように、設定の方をスクロールさせる
+        OrganizePanel.SizeChanged += (_, e) => SettingsScroll.MaxHeight = Math.Max(160, e.NewSize.Height - 350);
 
         RestoreWindowPlacement();
         viewModel.LogAppended += (_, _) =>
         {
-            if (viewModel.AutoScroll && LogListBox.ItemCount > 0) LogListBox.ScrollIntoView(LogListBox.ItemCount - 1);
+            if (viewModel.AutoScroll) ScrollLogToEnd();
+        };
+        // 別のタブを見ている間は送れないので、ログが表示されたとき（大きさが変わったときも）に最後の行まで送る
+        LogListBox.SizeChanged += (_, _) =>
+        {
+            if (viewModel.AutoScroll) ScrollLogToEnd();
         };
 
         // ライブラリ: 幅に合わせて 1 行の枚数を変え、タブを初めて開いたときに読み込む
@@ -52,6 +58,20 @@ public partial class MainWindow : Window
         AddHandler(DragDrop.DragOverEvent, OnDragOver, RoutingStrategies.Tunnel);
         AddHandler(DragDrop.DropEvent, OnDrop, RoutingStrategies.Tunnel);
         WatchCards();
+    }
+
+    private bool _scrollPending;
+
+    /// <summary>追加した行が並べ終わってから送る。続けて呼ばれた分は 1 回にまとめる</summary>
+    private void ScrollLogToEnd()
+    {
+        if (_scrollPending) return;
+        _scrollPending = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            _scrollPending = false;
+            if (LogListBox.ItemCount > 0) LogListBox.ScrollIntoView(LogListBox.ItemCount - 1);
+        }, DispatcherPriority.Background);
     }
 
     private void LoadLibraryIfVisible()

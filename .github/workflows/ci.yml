@@ -35,6 +35,9 @@ jobs:
       - name: テスト
         run: dotnet test PhotoExplorer.Tests/PhotoExplorer.Tests.csproj -c Release --logger "console;verbosity=normal"
 
+      - name: テスト（macOS 版の画面）
+        run: dotnet test PhotoExplorer.Mac.Tests/PhotoExplorer.Mac.Tests.csproj -c Release
+
       - name: 共通ライブラリ（Common/）が姉妹リポジトリと同じか確認
         # 片方を先にマージしている間はずれるので、失敗にせず警告だけ出す
         run: |

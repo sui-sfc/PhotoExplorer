@@ -15,6 +15,7 @@
 - `*/Presentation` … WPF（WPF UI）の ViewModel / View / Converter / Service
 - `*.Mac` … macOS 版（Avalonia）。ViewModel と `AppServices.cs` は WPF 側のファイルをリンクして使い、画面（`MainWindow.axaml`）と OS に依存する Service だけを持つ。
   ViewModel では `System.Windows.*` を直接使わず、`GlobalUsings.cs` の別名と `PlatformText` で OS の違いを吸収する。画面を変えるときは `MainWindow.xaml` と `MainWindow.axaml` の両方を直す
+- `PhotoExplorer.Mac.Tests` … macOS 版の画面を組み立てて全タブを通すテスト（Linux でも実行可能）
 - `*.Tests` … xUnit テスト（Linux でも実行可能）
 - `Common/` … 両アプリの共通ライブラリ（`Explorer.Common` と、WPF 用の `Explorer.Common.Wpf`、macOS 用の `Explorer.Common.Mac`）。**両リポジトリで中身を完全に同一にする**。
   片方で変えたら `Common/` をフォルダごと相手側へコピーし、両方でテストを通す。片方のアプリだけに要る処理は入れない
