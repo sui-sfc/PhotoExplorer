@@ -744,11 +744,11 @@
                                         </Style>
                                     </DataGrid.Styles>
                                     <DataGrid.Columns>
-                                        <DataGridTextColumn Header="状態" Binding="{Binding StatusDisplay}" Width="150"/>
+                                        <DataGridTextColumn Header="状態" Binding="{Binding StatusDisplay}" Width="130"/>
                                         <DataGridTextColumn Header="ファイル名" Binding="{Binding FileName}" Width="170"/>
                                         <DataGridTextColumn Header="撮影日時" Binding="{Binding ShotAtDisplay}" Width="150" SortMemberPath="ShotAt"/>
                                         <DataGridTextColumn Header="カメラ" Binding="{Binding Camera}" Width="130"/>
-                                        <DataGridTextColumn Header="レンズ" Binding="{Binding Lens}" Width="130"/>
+                                        <DataGridTextColumn Header="レンズ" Binding="{Binding Lens}" Width="160"/>
                                         <DataGridTextColumn Header="サイズ" Binding="{Binding FileSizeText}" Width="75" SortMemberPath="FileSize"/>
                                         <DataGridTextColumn Header="場所" Binding="{Binding Location}" Width="110"/>
                                         <DataGridTextColumn Header="出力先" Binding="{Binding OutputPath}" Width="*"/>
@@ -763,9 +763,9 @@
                                 <StackPanel Orientation="Horizontal">
                                     <PathIcon Data="{StaticResource Copy24}" Width="16" Height="16" Margin="0,0,6,0"/>
                                     <TextBlock Text="重複"/>
-                                    <Border Background="#EA580C" CornerRadius="8" Padding="6,0" Margin="2,0,4,0"
+                                    <Border Background="#EA580C" CornerRadius="8" Padding="6,1" Margin="4,0" VerticalAlignment="Center"
                                             IsVisible="{Binding DuplicateGroups.Count, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock Text="{Binding DuplicateGroups.Count}" Foreground="White" FontSize="12"/>
+                                        <TextBlock Text="{Binding DuplicateGroups.Count}" Foreground="White" FontSize="12" LineHeight="16" VerticalAlignment="Center"/>
                                     </Border>
                                 </StackPanel>
                             </TabItem.Header>
@@ -980,13 +980,13 @@
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="日時" Binding="{Binding RunAt}" Width="120"/>
                                 <DataGridTextColumn Header="モード" Binding="{Binding Mode}" Width="70"/>
-                                <DataGridTextColumn Header="ファイル" Binding="{Binding TotalFiles, StringFormat={}{0:N0}}" Width="65"/>
+                                <DataGridTextColumn Header="ファイル" Binding="{Binding TotalFiles, StringFormat={}{0:N0}}" Width="80"/>
                                 <DataGridTextColumn Header="処理" Binding="{Binding Processed, StringFormat={}{0:N0}}" Width="60"/>
-                                <DataGridTextColumn Header="スキップ" Binding="{Binding Skipped, StringFormat={}{0:N0}}" Width="60"/>
+                                <DataGridTextColumn Header="スキップ" Binding="{Binding Skipped, StringFormat={}{0:N0}}" Width="80"/>
                                 <DataGridTextColumn Header="重複" Binding="{Binding Duplicates, StringFormat={}{0:N0}}" Width="55"/>
-                                <DataGridTextColumn Header="エラー" Binding="{Binding Errors, StringFormat={}{0:N0}}" Width="55"/>
+                                <DataGridTextColumn Header="エラー" Binding="{Binding Errors, StringFormat={}{0:N0}}" Width="70"/>
                                 <DataGridTextColumn Header="時間" Binding="{Binding Elapsed}" Width="75"/>
-                                <DataGridTextColumn Header="状態" Binding="{Binding State}" Width="150"/>
+                                <DataGridTextColumn Header="状態" Binding="{Binding State}" Width="190"/>
                                 <DataGridTemplateColumn Header="" Width="90">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate DataType="vm:RunHistoryViewModel">
