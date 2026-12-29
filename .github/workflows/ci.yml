@@ -145,10 +145,26 @@ jobs:
           PhotoExplorer.Mac/build-app.sh x64
           ls -lh dist/*.zip
       - name: 配布するアプリを実際に動かして確認（お試し・コピー・元に戻す・サムネイル）
-        timeout-minutes: 5
+        timeout-minutes: 20
         run: |
-          ditto -x -k dist/PhotoExplorer-macos-arm64.zip "$RUNNER_TEMP/app"
-          "$RUNNER_TEMP/app/PhotoExplorer.app/Contents/MacOS/PhotoExplorer" --screenshots "$PWD/screenshots"
+          for i in 1 2 3 4 5 6 7 8; do # 調査用の繰り返し
+            echo "== $i 回目"
+            rm -rf "$RUNNER_TEMP/app"
+            ditto -x -k dist/PhotoExplorer-macos-arm64.zip "$RUNNER_TEMP/app"
+            "$RUNNER_TEMP/app/PhotoExplorer.app/Contents/MacOS/PhotoExplorer" --screenshots "$PWD/screenshots" &
+            pid=$!
+            for _ in $(seq 120); do kill -0 $pid 2>/dev/null || break; sleep 1; done
+            if kill -0 $pid 2>/dev/null; then
+              echo "::error::アプリが 2 分たっても終わりません。スレッドの状態を記録します"
+              screencapture -x "$PWD/screenshots/hang.png" || true
+              sample $pid 3 -file "$RUNNER_TEMP/sample.txt" >/dev/null || true
+              head -n 400 "$RUNNER_TEMP/sample.txt"
+              pgrep -fl exiftool || true
+              kill -9 $pid
+              exit 1
+            fi
+            wait $pid
+          done
       - uses: actions/upload-artifact@v7
         if: always()
         with:

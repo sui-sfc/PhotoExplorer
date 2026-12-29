@@ -35,11 +35,13 @@ internal static class ScreenshotRunner
         var root = Directory.CreateTempSubdirectory("PhotoExplorerDemo").FullName;
         try
         {
+            Log("デモ写真を作成");
             Directory.CreateDirectory(outputDir);
             var photos = Path.Combine(root, "SDカード");
             var output = Path.Combine(root, "Pictures");
             int unique = CreateDemoPhotos(photos);
 
+            Log("確認ダイアログ");
             await CheckDialog(desktop, outputDir);
             Dialogs.AutoAnswer = true;
 
@@ -49,19 +51,25 @@ internal static class ScreenshotRunner
             vm.OutputDirectory = output;
             vm.TrashDirectory = Path.Combine(root, "重複");
             vm.FolderTemplate = "{yyyy}/{mm}/{camera}";
+            Log("exiftool の確認");
             await Settle(1500); // exiftool の確認を待つ
             Check(vm.IsExifToolOk, "exiftool が見つかりません");
 
+            Log("お試し");
             await Run(vm, OperationMode.DryRun);
+            Log("コピー");
             Check(!Directory.Exists(output), "お試しなのにファイルが作られました");
             await Run(vm, OperationMode.Copy);
             Check(CountFiles(output) == unique, $"コピーされた数が違います: {CountFiles(output)} / {unique}");
+            Log("元に戻す");
             vm.UndoLastRunCommand.Execute(null);
             await WaitIdle(vm);
+            Log("もう一度コピー");
             Check(CountFiles(output) == 0, "元に戻したのにファイルが残っています");
             await Run(vm, OperationMode.Copy);
             Check(CountFiles(output) == unique, "2 回目のコピーの数が違います");
 
+            Log("各画面を撮影");
             foreach (var (tab, subTab, name) in new (TabItem, TabItem?, string)[]
                      {
                          (window.OrganizeTab, window.LogSubTab, "mac-01-log"), (window.OrganizeTab, window.FilesSubTab, "mac-02-files"),
@@ -75,6 +83,7 @@ internal static class ScreenshotRunner
                 Save(window, outputDir, name);
             }
 
+            Log("ライブラリ");
             window.MainTabs.SelectedItem = window.LibraryTab;
             await vm.Library.EnsureLoadedAsync();
             await Settle(500);
@@ -83,6 +92,7 @@ internal static class ScreenshotRunner
             Check(vm.Library.Preview != null, "写真のプレビューを作れませんでした");
             Save(window, outputDir, "mac-07-library");
 
+            Log("ダークモード");
             AppTheme.Set(ThemeChoice.Dark);
             window.FilterToggle.IsChecked = true;
             await Settle(800);
@@ -101,6 +111,7 @@ internal static class ScreenshotRunner
         }
         finally
         {
+            Log("終了");
             Directory.Delete(root, recursive: true);
             desktop.Shutdown(exitCode);
         }
@@ -112,13 +123,20 @@ internal static class ScreenshotRunner
         DispatcherTimer.RunOnce(() =>
         {
             var dialog = desktop.Windows.OfType<ConfirmDialog>().Single();
+            Log("確認ダイアログを撮影して閉じる");
             Save(dialog, outputDir, "mac-10-confirm");
             dialog.Close();
         }, TimeSpan.FromSeconds(1.5));
         await Settle(200);
+        Log("確認ダイアログを開く");
         Check(!Dialogs.Confirm("写真を保存先へ移動します。元の場所からはなくなります。\n\n実行後でも「元に戻す」で取り消せます。", "移動しますか？", warning: true, action: "移動する"),
             "キャンセルしたのに実行する扱いになりました");
     }
+
+    private static readonly Stopwatch Clock = Stopwatch.StartNew();
+
+    /// <summary>途中で止まったときに、どこまで進んだかがログからわかるようにする</summary>
+    private static void Log(string step) => Console.Error.WriteLine($"[{Clock.Elapsed.TotalSeconds:F1}秒] {step}");
 
     private static void Check(bool ok, string message)
     {
