@@ -48,7 +48,7 @@ public sealed class WorkingCopyService
         string full;
         try { full = PathUtil.NormalizeDirectory(root); }
         catch { return $"作業用フォルダの指定が正しくありません: {root}"; }
-        if (Path.GetPathRoot(full) is { } r && PathUtil.PathEquals(full, r))
+        if (PathUtil.PathEquals(full, PathUtil.VolumeRoot(full)))
             return "ドライブの直下ではなく、作業用のフォルダを指定してください。";
         if (!string.IsNullOrWhiteSpace(outputDirectory))
         {
@@ -142,7 +142,7 @@ public sealed class WorkingCopyService
         // 空き容量が足りないなら、何も消さずにやめる
         try
         {
-            var free = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(plan.Root))!).AvailableFreeSpace;
+            var free = new DriveInfo(PathUtil.VolumeRoot(plan.Root)).AvailableFreeSpace;
             if (plan.Bytes > free + plan.EvictBytes)
                 throw new IOException($"作業用フォルダのドライブの空き容量が足りません（必要 {FormatSize(plan.Bytes)} / 空き {FormatSize(free + plan.EvictBytes)}）");
         }

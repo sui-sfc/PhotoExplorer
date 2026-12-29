@@ -2,7 +2,7 @@
 
 [日本語](README.md) | **English**
 
-A Windows app that takes the photos you dumped off your camera or SD card and **sorts them into a clean folder structure automatically, based on their EXIF data: capture date, camera, location and more**.
+A Windows and macOS app that takes the photos you dumped off your camera or SD card and **sorts them into a clean folder structure automatically, based on their EXIF data: capture date, camera, location and more**.
 
 > The app's interface is in Japanese. This guide gives each on-screen label in Japanese with an English translation, so you can match them to what you see on screen.
 
@@ -42,6 +42,25 @@ You choose the folder layout with a template such as `{yyyy}/{mm}/{dd}/{camera}`
 - **Shows statistics** — Charts by camera, lens, month, location, hour of day and day of week, plus a history of past runs.
 - **Safe to re-run** — Photos already in the destination are skipped, so you can point it at the whole SD card every time without creating duplicates.
 - **Import by plugging in your camera** — Notices SD cards and cameras or phones connected directly over USB (PTP / MTP), and imports only the new photos with one click. It can also import automatically without asking and stay in the system tray.
+
+---
+
+## Using it on a Mac
+
+Runs on macOS 15 or later (Apple silicon and Intel). The screens and features are nearly the same as on Windows, so read this guide with Explorer as Finder, the system tray as the menu bar, and Ctrl as ⌘.
+
+1. From **[Releases](https://github.com/sui-sfc/PhotoExplorer/releases/latest)**, download **`PhotoExplorer-macos-arm64.zip`** (Apple silicon) or **`PhotoExplorer-macos-x64.zip`** (Intel), unzip it and move `PhotoExplorer.app` to Applications.
+2. macOS blocks the first launch because the app is not notarized by Apple. Click Done, then open System Settings → Privacy & Security and click Open Anyway near the bottom.
+3. Install ExifTool with the macOS package from [exiftool.org](https://exiftool.org/), or run `brew install exiftool`. Either one is found automatically.
+
+Differences from the Windows version:
+
+- Camera import works with **SD cards and other storage that mounts as a disk**. Cameras and phones connected directly over USB (PTP / MTP) are not supported yet.
+- HEIC and RAW thumbnails use macOS itself, so no extra codecs are needed.
+- Clicking a notification does not open the app. Use the menu bar icon instead.
+- Settings and history are stored in `~/Library/Application Support/PhotoExplorer`.
+
+To build it yourself, run `PhotoExplorer.Mac/build-app.sh` on a Mac with the .NET 10 SDK. The app is created in `dist`.
 
 ---
 

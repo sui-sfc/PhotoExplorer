@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleName</key><string>PhotoExplorer</string>
+    <key>CFBundleDisplayName</key><string>PhotoExplorer</string>
+    <key>CFBundleIdentifier</key><string>com.github.sui-sfc.PhotoExplorer</string>
+    <key>CFBundleExecutable</key><string>PhotoExplorer</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+    <key>CFBundleVersion</key><string>@VERSION@</string>
+    <key>CFBundleDevelopmentRegion</key><string>ja</string>
+    <key>CFBundleLocalizations</key><array><string>ja</string></array>
+    <key>LSMinimumSystemVersion</key><string>15.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.photography</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSHumanReadableCopyright</key><string>Copyright (c) 2026 sui-sfc</string>
+    <key>NSRemovableVolumesUsageDescription</key><string>SD カードや外付けドライブの写真を読み取り、整理するために使います。</string>
+    <key>NSNetworkVolumesUsageDescription</key><string>ネットワーク上のフォルダにある写真を読み取り、整理するために使います。</string>
+    <key>NSDesktopFolderUsageDescription</key><string>デスクトップにある写真を読み取り、整理するために使います。</string>
+    <key>NSDocumentsFolderUsageDescription</key><string>書類フォルダにある写真を読み取り、整理するために使います。</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>ダウンロードフォルダにある写真を読み取り、整理するために使います。</string>
+</dict>
+</plist>

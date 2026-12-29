@@ -1,0 +1,36 @@
+<Application x:Class="PhotoExplorer.App"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:conv="clr-namespace:Explorer.Common.Mac;assembly=Explorer.Common.Mac"
+             Name="PhotoExplorer">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="/Presentation/Views/Icons.axaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <conv:StatusToBrushConverter x:Key="StatusToBrush"/>
+            <conv:LogLevelToBrushConverter x:Key="LogLevelToBrush"/>
+            <conv:EnumToBoolConverter x:Key="EnumToBool"/>
+            <conv:BoolToVisibilityConverter x:Key="BoolToVis"/>
+        </ResourceDictionary>
+    </Application.Resources>
+
+    <Application.Styles>
+        <!-- 色は起動時に AppTheme（Common）が設定する -->
+        <FluentTheme>
+            <FluentTheme.Palettes>
+                <ColorPaletteResources x:Key="Light" Accent="#2563EB"/>
+                <ColorPaletteResources x:Key="Dark" Accent="#3B82F6"/>
+            </FluentTheme.Palettes>
+        </FluentTheme>
+        <StyleInclude Source="avares://Avalonia.Controls.DataGrid/Themes/Fluent.xaml"/>
+        <StyleInclude Source="avares://Explorer.Common.Mac/CommonStyles.axaml"/>
+    </Application.Styles>
+
+    <!-- 画面左上のアプリメニュー（「隠す」「終了」などは自動で付く） -->
+    <NativeMenu.Menu>
+        <NativeMenu>
+            <NativeMenuItem Header="PhotoExplorer について" Click="OnAbout"/>
+        </NativeMenu>
+    </NativeMenu.Menu>
+</Application>

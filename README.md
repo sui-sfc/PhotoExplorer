@@ -2,7 +2,7 @@
 
 **日本語** | [English](README.en.md)
 
-カメラや SD カードから取り込んだまま散らかっている写真を、**撮影日・カメラ・撮影地などの情報（EXIF）をもとに、きれいなフォルダ構成へ自動で整理する** Windows 用のアプリです。
+カメラや SD カードから取り込んだまま散らかっている写真を、**撮影日・カメラ・撮影地などの情報（EXIF）をもとに、きれいなフォルダ構成へ自動で整理する** Windows / macOS 用のアプリです。
 
 ![実行ログ画面](docs/images/01-log.png)
 
@@ -40,6 +40,25 @@ D:\Pictures
 - **統計を見る** — カメラ別・レンズ別・月別・撮影地・時間帯・曜日などをグラフで表示します。これまでの実行履歴も残ります。
 - **何度実行しても安全** — 保存先に同じ写真が既にあればスキップするので、SD カードを毎回まるごと指定しても写真が増えていきません。
 - **カメラをつなぐだけで取り込める** — SD カードや USB で直接つないだカメラ・スマートフォン（PTP / MTP）を見つけるとお知らせし、ワンクリックで新しい写真だけを取り込みます。確認なしの自動取り込みや、タスクトレイでの常駐にも対応しています。
+
+---
+
+## Mac で使う
+
+macOS 15 以降の Mac（Apple シリコン・Intel）で使えます。画面と機能は Windows 版とほぼ同じなので、このページの説明は「エクスプローラー → Finder」「タスクトレイ → メニューバー」「Ctrl → ⌘」と読み替えてください。
+
+1. **[Releases（最新版）](https://github.com/sui-sfc/PhotoExplorer/releases/latest)** から、Apple シリコン（M1 以降）は **`PhotoExplorer-macos-arm64.zip`**、Intel の Mac は **`PhotoExplorer-macos-x64.zip`** をダウンロードして展開し、`PhotoExplorer.app` を「アプリケーション」フォルダに入れます。
+2. 開くと、初回は「開いていません」という警告が出ます（Apple の公証を受けていないため）。「完了」を押し、「システム設定」→「プライバシーとセキュリティ」の下のほうにある「このまま開く」を押してください。
+3. exiftool は、[exiftool.org](https://exiftool.org/) の macOS 用パッケージ（pkg）を入れるか、ターミナルで `brew install exiftool` を実行します。どちらも自動で見つかります。
+
+Windows 版との違い:
+
+- カメラからの取り込みは、**SD カードなどディスクとして見えるもの**に対応しています。USB ケーブルで直接つないだカメラ・スマートフォン（PTP / MTP）にはまだ対応していません。
+- HEIC や RAW のサムネイルは macOS の機能で表示するので、追加のソフトは要りません。
+- 通知をクリックしてもアプリは開きません。メニューバーのアイコンから操作してください。
+- 設定と履歴は `~/Library/Application Support/PhotoExplorer` に保存します。
+
+自分でビルドするときは、.NET 10 SDK を入れた Mac で `PhotoExplorer.Mac/build-app.sh` を実行すると、`dist` フォルダにアプリができます。
 
 ---
 
@@ -243,7 +262,7 @@ Microsoft Store の「HEIF 画像拡張機能」「Raw 画像拡張機能」を�
 `%LocalAppData%\PhotoExplorer` です（「ヘルプ」タブから開けます）。`PhotoExplorer.exe` と同じ場所に `portable.txt` という空のファイルを置くと、隣の `Data` フォルダに保存する「ポータブルモード」になり、USB メモリに入れて持ち歩けます。
 
 **Mac や Linux で使える？**
-Windows 専用です（Windows 10 / 11）。
+Windows 10 / 11 と macOS 15 以降で使えます（[Mac で使う](#mac-で使う)）。Linux には対応していません。
 
 ### キーボードショートカット
 

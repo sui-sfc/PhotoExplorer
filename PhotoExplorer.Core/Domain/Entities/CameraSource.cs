@@ -18,6 +18,6 @@ public sealed record CameraSource(string Id, string Name, CameraSourceKind Kind,
 {
     /// <summary>画面に出す名前（例: "EOS_DIGITAL（E:）"、"Canon EOS R5（USB 接続）"）</summary>
     public string DisplayName => Kind == CameraSourceKind.Drive
-        ? $"{Name}（{Path.GetPathRoot(MediaRoot)?.TrimEnd('\\', '/')}）"
+        ? $"{Name}（{PathUtil.VolumeRoot(MediaRoot).TrimEnd('\\', '/')}）"
         : $"{Name}（USB 接続）";
 }

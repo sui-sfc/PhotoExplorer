@@ -1,11 +1,8 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Windows.Media;
-using System.Windows.Threading;
 using PhotoExplorer.Application;
 using PhotoExplorer.Domain;
 using PhotoExplorer.Domain.Enums;
-using PhotoExplorer.Presentation.Converters;
 using PhotoExplorer.Presentation.Services;
 
 namespace PhotoExplorer.Presentation.ViewModels;
@@ -370,7 +367,7 @@ public sealed class LibraryViewModel : ViewModelBase
         if (item == null) return;
         try
         {
-            System.Windows.Clipboard.SetText(item.Path);
+            Clipboard.SetText(item.Path);
             Status = $"パスをコピーしました: {item.Path}";
         }
         catch { }
@@ -392,7 +389,7 @@ public sealed class LibraryViewModel : ViewModelBase
 
     private void ClearCache()
     {
-        var size = FileSizeConverter.Format(ThumbnailLoader.DiskCacheBytes());
+        var size = ByteSize.Format(ThumbnailLoader.DiskCacheBytes());
         if (!Dialogs.Confirm($"保存してあるサムネイル（{size}）を削除します。\n次に表示するときに作り直します（写真そのものは消えません）。",
                 "サムネイルのキャッシュを削除", action: "削除する"))
             return;
@@ -460,11 +457,11 @@ public sealed class LibraryItemViewModel : ViewModelBase
     {
         var img = await ThumbnailLoader.LoadAsync(Path, width);
         if (img == null || width != _requestedWidth) return;
-        _ = WpfApplication.Current?.Dispatcher.InvokeAsync(() =>
+        UiThread.PostBackground(() =>
         {
             _thumbnail = img;
             OnPropertyChanged(nameof(Thumbnail));
-        }, DispatcherPriority.Background);
+        });
     }
 
     public IReadOnlyList<KeyValuePair<string, string>> Details
@@ -493,7 +490,7 @@ public sealed class LibraryItemViewModel : ViewModelBase
             Add("撮影地", Photo.Location);
             Add("GPS", e?.HasGps == true ? $"{e.GPSLatitude:F5}, {e.GPSLongitude:F5}" : null);
             Add("種類", KindLabel);
-            Add("ファイルサイズ", FileSizeConverter.Format(a.FileSize));
+            Add("ファイルサイズ", ByteSize.Format(a.FileSize));
             Add("場所", Photo.CurrentPath);
             if (!Exists) Add("注意", "ファイルが見つかりません（別のツールで移動・削除された可能性があります）");
             return list;

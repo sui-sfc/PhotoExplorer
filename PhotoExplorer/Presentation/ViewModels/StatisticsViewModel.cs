@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using PhotoExplorer.Application;
 using PhotoExplorer.Infrastructure;
-using PhotoExplorer.Presentation.Converters;
 
 namespace PhotoExplorer.Presentation.ViewModels;
 
@@ -10,7 +9,7 @@ public sealed class StatisticsViewModel : ViewModelBase
     private ScanStatistics _stats = new();
 
     public int TotalFiles     => _stats.TotalFiles;
-    public string TotalSize   => FileSizeConverter.Format(_stats.TotalBytes);
+    public string TotalSize   => ByteSize.Format(_stats.TotalBytes);
     public int JpegCount      => _stats.JpegCount;
     public int RawCount       => _stats.RawCount;
     public int HeifVideoCount => _stats.HeifCount + _stats.VideoCount;

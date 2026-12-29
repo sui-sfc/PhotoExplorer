@@ -45,16 +45,7 @@ public sealed class BoolToVisibilityConverter : IValueConverter
 public sealed class FileSizeConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is long l ? Format(l) : value is int i ? Format(i) : string.Empty;
-
-    public static string Format(long bytes) => bytes switch
-    {
-        >= 1L << 40 => $"{bytes / (double)(1L << 40):F2} TB",
-        >= 1L << 30 => $"{bytes / (double)(1L << 30):F2} GB",
-        >= 1L << 20 => $"{bytes / (double)(1L << 20):F1} MB",
-        >= 1L << 10 => $"{bytes / 1024.0:F0} KB",
-        _ => $"{bytes} B",
-    };
+        value is long l ? ByteSize.Format(l) : value is int i ? ByteSize.Format(i) : string.Empty;
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => throw new NotSupportedException();
