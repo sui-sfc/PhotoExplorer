@@ -127,7 +127,7 @@ jobs:
 
   macos:
     name: ビルド・テスト・発行 (macOS)
-    # macOS の実行枠は少なく、push と PR で 2 重に動かすと片方が順番待ちのまま取り消される。作業ブランチは PR の方だけで動かす
+    # GitHub の macOS は混むと 15 分で順番待ちが打ち切られる。枠を無駄にしないよう、作業ブランチは push では動かさず PR の方だけで動かす
     if: github.event_name != 'push' || github.ref_name == github.event.repository.default_branch
     runs-on: macos-15
     outputs:
