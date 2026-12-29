@@ -43,7 +43,7 @@ public class MacTests
         var plist = new LoginItem("com.example.app", "--tray").BuildPlist("/Applications/A & B.app");
         var strings = System.Xml.Linq.XDocument.Parse(plist).Descendants("array").Single().Elements().Select(e => e.Value);
         Assert.Equal(["/usr/bin/open", "-g", "-a", "/Applications/A & B.app", "--args", "--tray"], strings);
-        Assert.Equal("/Applications/A.app", LoginItem.FindBundle("/Applications/A.app/Contents/MacOS/"));
+        Assert.Equal(Path.GetFullPath("/Applications/A.app"), LoginItem.FindBundle("/Applications/A.app/Contents/MacOS/"));
     }
 
     [Fact]
