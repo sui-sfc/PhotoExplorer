@@ -20,3 +20,4 @@ PhotoExplorer/Resources/*
 # スクリーンショット作成時のエラー出力
 docs/images/screenshot-error.txt
 dist/
+/screenshots/
