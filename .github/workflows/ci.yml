@@ -128,13 +128,49 @@ jobs:
             git push origin HEAD:$env:GITHUB_REF_NAME
           }
 
+  macos-app:
+    name: macOS 版の作成 (Linux)
+    # GitHub の Mac は順番待ちで取り消されて公開が止まることがあるので、配布物は Linux で作る。Mac での確認は PR のときに下の macos で行う
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: exiftool をインストール
+        run: sudo apt-get update && sudo apt-get install -y libimage-exiftool-perl
+      - name: 署名ツール（rcodesign）を入手
+        run: |
+          name=apple-codesign-0.29.0-x86_64-unknown-linux-musl
+          curl -sSfL -o "$RUNNER_TEMP/rcodesign.tgz" "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/$name.tar.gz"
+          echo "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002  $RUNNER_TEMP/rcodesign.tgz" | sha256sum -c
+          tar xzf "$RUNNER_TEMP/rcodesign.tgz" -C "$RUNNER_TEMP"
+          echo "RCODESIGN=$RUNNER_TEMP/$name/rcodesign" >> "$GITHUB_ENV"
+      - name: アプリ（.app）を作成
+        run: |
+          PhotoExplorer.Mac/build-app.sh arm64
+          PhotoExplorer.Mac/build-app.sh x64
+          ls -lh dist/*.zip
+      - name: 同じ設定で作った Linux 用を実際に動かして確認（お試し・コピー・元に戻す・サムネイル）
+        run: |
+          dotnet publish PhotoExplorer.Mac -c Release -r linux-x64 -o "$RUNNER_TEMP/linux"
+          xvfb-run -a -s "-screen 0 1600x1100x24" PhotoExplorer.Mac/check-app.sh "$RUNNER_TEMP/linux/PhotoExplorer" 2
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: screenshots-macos-app
+          path: screenshots/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: PhotoExplorer-macos
+          path: dist/*.zip
+
   macos:
-    name: ビルド・テスト・発行 (macOS)
-    # GitHub の macOS は混むと 15 分で順番待ちが打ち切られる。枠を無駄にしないよう、作業ブランチは push では動かさず PR の方だけで動かす
-    if: github.event_name != 'push' || github.ref_name == github.event.repository.default_branch
+    name: テスト・動作確認 (macOS)
+    # GitHub の macOS は混むと 15 分で順番待ちが打ち切られるので、マージ前の PR だけで動かし、公開の条件にはしない
+    if: github.event_name != 'push'
+    needs: macos-app
     runs-on: macos-15
-    outputs:
-      built: ${{ steps.built.outputs.ok }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6
@@ -144,43 +180,30 @@ jobs:
         run: brew install exiftool
       - name: テスト
         run: dotnet test PhotoExplorer.Tests/PhotoExplorer.Tests.csproj -c Release --logger "console;verbosity=normal"
-      - name: アプリ（.app）を作成
+      - uses: actions/download-artifact@v8
+        with:
+          name: PhotoExplorer-macos
+          path: dist
+      - name: 配布するアプリの署名を確認
         run: |
-          PhotoExplorer.Mac/build-app.sh arm64
-          PhotoExplorer.Mac/build-app.sh x64
-          ls -lh dist/*.zip
+          for arch in arm64 x64; do
+            ditto -x -k "dist/PhotoExplorer-macos-$arch.zip" "$RUNNER_TEMP/$arch"
+            codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/$arch/PhotoExplorer.app"
+          done
       - name: 配布するアプリを実際に動かして確認（お試し・コピー・元に戻す・サムネイル）
         timeout-minutes: 5
-        run: |
-          ditto -x -k dist/PhotoExplorer-macos-arm64.zip "$RUNNER_TEMP/app"
-          "$RUNNER_TEMP/app/PhotoExplorer.app/Contents/MacOS/PhotoExplorer" --screenshots "$PWD/screenshots" &
-          pid=$!
-          for _ in $(seq 120); do kill -0 $pid 2>/dev/null || break; sleep 1; done
-          if kill -0 $pid 2>/dev/null; then
-            echo "::error::アプリが 2 分たっても終わりません。スレッドの状態を記録します"
-            sample $pid 3 -file "$RUNNER_TEMP/sample.txt" >/dev/null || true
-            head -n 400 "$RUNNER_TEMP/sample.txt"
-            kill -9 $pid
-            exit 1
-          fi
-          wait $pid
+        run: PhotoExplorer.Mac/check-app.sh "$RUNNER_TEMP/arm64/PhotoExplorer.app/Contents/MacOS/PhotoExplorer" 1
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: screenshots-macos
           path: screenshots/
-      - uses: actions/upload-artifact@v7
-        with:
-          name: PhotoExplorer-macos
-          path: dist/*.zip
-      - id: built
-        run: echo "ok=true" >> "$GITHUB_OUTPUT"
 
   release:
     name: リリース
-    needs: [windows, macos]
-    # Windows と macOS の両方の配布物がそろったときだけ公開する
-    if: ${{ !cancelled() && needs.windows.outputs.built == 'true' && needs.macos.outputs.built == 'true' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)) }}
+    needs: [test-linux, windows, macos-app]
+    # テストが通り、Windows と macOS の両方の配布物がそろったときだけ公開する
+    if: ${{ !cancelled() && needs.test-linux.result == 'success' && needs.windows.outputs.built == 'true' && needs.macos-app.result == 'success' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.release)) }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

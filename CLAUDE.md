@@ -53,7 +53,8 @@
    - `docs/releases/vX.Y.Z.md` に、前回のリリースからの変更点を利用者向けに書く（「新機能」「改善」「不具合の修正」）。
 2. CI が通ったらマージする。
 3. マージ（既定のブランチへの push）で CI が動き、「リリースを作成」が自動で公開する。
-   - csproj の Version がまだ公開されておらず、`docs/releases/vX.Y.Z.md` があるときだけ公開する。リリースノートとダウンロード手順を本文にして、`PhotoExplorer-win-x64.zip` と `PhotoExplorer-macos-arm64.zip` / `-x64.zip` を Releases に載せる（Windows と macOS の両方のビルドが通ったときだけ）。
+   - csproj の Version がまだ公開されておらず、`docs/releases/vX.Y.Z.md` があるときだけ公開する。リリースノートとダウンロード手順を本文にして、`PhotoExplorer-win-x64.zip` と `PhotoExplorer-macos-arm64.zip` / `-x64.zip` を Releases に載せる（Linux のテストと、Windows・macOS 両方の配布物の作成が通ったときだけ）。
+   - macOS 版は Linux のジョブで作る（GitHub の Mac の順番待ちで公開が止まらないように）。Mac でのテストと、配布する zip の動作確認は PR の CI で行うので、マージの前に通っていることを確かめる。
    - 公開済みのバージョンやリリースノートがないときは何もしない（上書きしない）。
    - 既定のブランチ以外（作業ブランチ・PR）では公開しない。
    - 手動実行（workflow_dispatch で release を指定）でも公開できる。ただし Claude のセッションの GitHub 権限では手動実行できない（403）ので、マージで公開する。
